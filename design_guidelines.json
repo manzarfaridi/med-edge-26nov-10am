@@ -1,0 +1,297 @@
+{
+  "build_now": "Choose the smallest useful set of features from the user's scope that delivers the fastest aha moment through a complete core workflow, honoring explicit user priorities.",
+  "project_meta": {
+    "name": "Med-Edge",
+    "register": "B2B Surgical & Medical Product Directory & Ordering Web App",
+    "target_users": "Hospital Procurement Officers, OT Store In-charges, Nursing Home Purchase Heads, Surgical Equipment Buyers (India Locale: INR ₹, GST compliant, WhatsApp ordering)",
+    "public_pricing_rule": "Visitors see MRP (Maximum Retail Price) only; Supply Wholesale Price is strictly confidential and masked from public catalog.",
+    "admin_access_rule": "/admin is protected via password and strictly hidden from public header, navigation, and footer. Direct URL access only.",
+    "hero_overlay_spec": "rgba(15, 41, 66, 0.75) over full-width medical warehouse background image"
+  },
+  "research_insights": {
+    "workflow_understanding": {
+      "trigger": "A hospital surgical inventory coordinator or OT nurse notices depleted sutures, staplers, or mesh stocks before scheduled surgeries, or needs to replenish clinical standard stock across multiple brands (Ethicon, B. Braun, Synthes).",
+      "core_decisions": "1) Confirm authentic manufacturer and sterile specifications (suture gauge, needle curvature, tensile profile). 2) Check transparent MRP benchmark. 3) Select quantities across multiple diverse items without losing context. 4) Submit the combined PO inquiry directly to the verified distributor via WhatsApp for instant dispatch quotes.",
+      "handoff_and_exceptions": "Buyer adjusts quantities inline, floating bar tracks batch items. Buyer clicks 'Review & Send Order' to open the Order Form Modal, verifies item breakdown, enters hospital details, and triggers pre-formatted WhatsApp message. For technical evaluation, buyer taps 'View More Information' to inspect suture curvature charts, IFU presentation slides, video demos, or comparison specs."
+    },
+    "tradeoffs_evaluated": {
+      "desktop_navigation": "Dual hamburger mega-dropdowns (Companies with live search & multi-checkboxes; Categories with nested Main -> Sub-category drill-down) versus permanent left sidebar. Dual dropdowns selected to maximize working screen width for 4-column product grid comparison, while retaining immediate filter recall and server-side pagination (24/page).",
+      "mobile_browsing": "Desktop grid/list toggle is hidden on mobile (<=768px) in favor of an ergonomic 2-column card grid plus a bottom persistent touch-swipeable auto-scrolling product strip (with image, title, company, checkbox, quantity, and view button) that pauses immediately on user touch.",
+      "order_dispatch": "Native WhatsApp PO payload generation with structured line items (Product Name, Brand, Sub-category, Quantity, MRP, Facility Name, City, Phone) versus traditional checkout cart with payment gateway. In Indian B2B medical ops, direct supplier WhatsApp negotiation and formal PO exchange is standard and completes 3x faster than consumer checkout."
+    }
+  },
+  "visual_foundations": {
+    "direction_selected": {
+      "name": "Clinical Navy & Surgical Teal (Direction A)",
+      "rationale": "High-trust clinical aesthetic combining deep oceanic navy blue surfaces with precision surgical teal accents and sterile crisp white cards. Conveys sterility, regulatory compliance, and surgical enterprise authority, perfectly matched to hospital procurement workflows.",
+      "alternative_considered": "Direction B: Slate Gray & Amber Alert, rejected as it reads like construction or industrial logistics rather than sterile hospital-grade healthcare."
+    },
+    "color_palette_oklch": {
+      "surface": {
+        "page": "oklch(0.985 0.004 245)",
+        "card": "oklch(1.000 0.000 0)",
+        "card_subtle": "oklch(0.975 0.006 245)",
+        "navy_hero": "oklch(0.220 0.045 245)",
+        "navy_hero_rgba_fallback": "rgba(15, 41, 66, 0.75)",
+        "navy_dark": "oklch(0.160 0.038 250)",
+        "teal_soft": "oklch(0.950 0.030 185)",
+        "border_subtle": "oklch(0.890 0.008 245)",
+        "border_strong": "oklch(0.780 0.015 245)"
+      },
+      "brand": {
+        "navy_primary": "oklch(0.240 0.055 245)",
+        "navy_light": "oklch(0.320 0.050 245)",
+        "teal_accent": "oklch(0.580 0.085 185)",
+        "teal_interactive_hover": "oklch(0.520 0.095 185)",
+        "teal_dark_text": "oklch(0.420 0.060 185)",
+        "whatsapp_green": "oklch(0.540 0.160 142)",
+        "whatsapp_green_hover": "oklch(0.480 0.165 142)"
+      },
+      "text": {
+        "primary_on_light": "oklch(0.200 0.025 245)",
+        "secondary_on_light": "oklch(0.440 0.020 245)",
+        "muted_on_light": "oklch(0.580 0.015 245)",
+        "primary_on_dark": "oklch(0.990 0.002 245)",
+        "secondary_on_dark": "oklch(0.840 0.015 245)",
+        "white": "oklch(1.000 0.000 0)"
+      },
+      "status": {
+        "success_bg": "oklch(0.940 0.050 145)",
+        "success_text": "oklch(0.320 0.090 145)",
+        "warning_bg": "oklch(0.950 0.035 85)",
+        "warning_text": "oklch(0.350 0.060 85)",
+        "danger_bg": "oklch(0.940 0.025 25)",
+        "danger_text": "oklch(0.360 0.080 25)",
+        "badge_authenticated_bg": "oklch(0.930 0.040 185)",
+        "badge_authenticated_text": "oklch(0.340 0.075 185)"
+      }
+    },
+    "typography": {
+      "family": "IBM Plex Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      "font_provider_link": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap",
+      "monospace_family": "IBM Plex Mono, monospace",
+      "monospace_usage": "Only for machine artefacts: Product SKUs, Batch IDs, and API tokens. Never for prices, dates, or contact numbers.",
+      "scale": {
+        "xs": { "size": "11px", "line_height": "14px", "weight": "500", "role": "Badges, metadata caps, table category labels" },
+        "sm": { "size": "13px", "line_height": "18px", "weight": "400", "role": "Subtext, secondary attributes, helper notes" },
+        "base": { "size": "14px", "line_height": "20px", "weight": "400", "role": "Standard interface body, form controls, table data" },
+        "md": { "size": "16px", "line_height": "22px", "weight": "500", "role": "Card product titles, modal section labels" },
+        "lg": { "size": "18px", "line_height": "24px", "weight": "600", "role": "Section headers, modal titles, floating bar totals" },
+        "xl": { "size": "22px", "line_height": "28px", "weight": "600", "role": "Page subheadings, detail product hero heading" },
+        "2xl": { "size": "28px", "line_height": "34px", "weight": "700", "role": "Hero shop banner main headline on mobile" },
+        "3xl": { "size": "36px", "line_height": "42px", "weight": "700", "role": "Hero shop banner main headline on desktop" }
+      },
+      "tabular_numbers_rule": "Apply 'font-variant-numeric: tabular-nums' on all prices (₹), quantities, phone numbers, and specification figures for clean vertical alignment."
+    },
+    "spacing_grid": {
+      "unit": "4px",
+      "scale": {
+        "space_1": "4px",
+        "space_2": "8px",
+        "space_3": "12px",
+        "space_4": "16px",
+        "space_5": "20px",
+        "space_6": "24px",
+        "space_8": "32px",
+        "space_10": "40px",
+        "space_12": "48px"
+      },
+      "radius": {
+        "sm": "4px",
+        "md": "8px",
+        "lg": "12px",
+        "pill": "9999px"
+      },
+      "elevation": {
+        "card": "0 1px 3px rgba(15, 41, 66, 0.08), 0 1px 2px rgba(15, 41, 66, 0.04)",
+        "card_hover": "0 8px 18px -2px rgba(15, 41, 66, 0.12), 0 3px 6px -1px rgba(15, 41, 66, 0.06)",
+        "dropdown": "0 10px 25px -5px rgba(15, 41, 66, 0.18), 0 8px 10px -6px rgba(15, 41, 66, 0.10)",
+        "floating_bar": "0 -4px 20px rgba(15, 41, 66, 0.16)",
+        "modal": "0 20px 40px -10px rgba(15, 41, 66, 0.28)"
+      }
+    }
+  },
+  "view_hierarchy_and_interactions": {
+    "view_1_catalog_home": {
+      "route": "/",
+      "actor": "Hospital Procurement Officer, OT Nurse, Medical Store Buyer",
+      "key_decision": "Quickly identify needed surgical consumables from authentic brands, choose package quantities, and launch batch purchase order inquiry.",
+      "components": {
+        "top_header": {
+          "logo": "Med-Edge with surgical cross/pulse glyph in clinical navy & teal",
+          "global_search": "Prominent search bar with instant debounce (250ms), searching product name, company, sub-category, and brief info; keyboard shortcut '/' focuses search",
+          "quick_contact_pill": "Phone icon + dynamic shop_phone_number formatted as '+91 98XXX XXXXX'",
+          "login_register_button": "Placeholder button labeled 'Login / Register' with modal notice 'B2B Wholesale Portal - Public Ordering Enabled via WhatsApp without login'",
+          "admin_link_status": "Strictly EXCLUDED from top header, navigation, and footer"
+        },
+        "hero_shop_banner": {
+          "background": "High-resolution warehouse medical storage image with css overlay 'rgba(15, 41, 66, 0.75)'",
+          "main_heading": "Sutures Material Supplier to Hospital",
+          "sub_heading": "Trusted B2B Surgical & Medical Equipment Partner for Hospitals, Clinics & Nursing Homes.",
+          "actions": [
+            { "label": "Call Now", "type": "tel_link", "icon": "phone", "style": "solid_teal" },
+            { "label": "Browse 1,000+ Products", "type": "smooth_scroll", "target": "#catalog-section", "style": "outline_white" }
+          ]
+        },
+        "dual_hamburger_navigation": {
+          "companies_menu": {
+            "trigger": "Hamburger icon + 'Companies' button with active filter counter badge",
+            "dropdown_panel": "Search input to filter brands instantly, multi-select checkboxes for Ethicon, B. Braun, Aesculap, Synthes, etc., and a 'Clear All' button with live count of matches"
+          },
+          "categories_menu": {
+            "trigger": "Hamburger icon + 'Categories' button",
+            "dropdown_panel": "Nested 2-tier tree: Main Categories (e.g. Surgical Sutures, Wound Closure, Orthopedic Implants, Laparoscopy) expand on click/hover to reveal Sub-categories (e.g. Braided Silk, Polyglactin 910, Monocryl, Bone Plates) with item counts"
+          },
+          "active_filter_chips": "Sticky row beneath nav displaying selected companies and categories as dismissible chips with 'Clear all filters' link"
+        },
+        "catalog_controls_toolbar": {
+          "results_counter": "Showing X of Y products",
+          "desktop_view_toggle": "Grid (cards) vs List (dense tabular rows) switcher. HIDDEN on mobile <=768px.",
+          "sort_dropdown": "Relevance, Price: Low to High, Price: High to Low, Name A-Z"
+        },
+        "product_grid": {
+          "desktop_layout": "Responsive CSS Grid (4 columns on >=1280px, 3 on 1024px, 2 on 768px)",
+          "mobile_layout": "Strict 2-column compact grid (toggle hidden), preserving quick thumb-reach for checkboxes and qty controls",
+          "product_card_anatomy": {
+            "order_checkbox": "Prominent top-left checkbox with aria-label 'Select [product_name] for Order'",
+            "company_badge": "Company name pill with optional verified checkmark if 'is_company_authenticated' is true",
+            "category_badge": "Sub-category breadcrumb pill",
+            "product_image": "Aspect ratio 4:3 with lazy loading, fallback medical placeholder, hover subtle zoom",
+            "product_name": "Clamped to 2 lines, font-weight 600, IBM Plex Sans",
+            "brief_info": "1-2 lines summarizing gauge, needle profile, or material (clamped to 2 lines)",
+            "pricing_display": "MRP displayed clearly with ₹ symbol and tabular figures (e.g., 'MRP: ₹1,250'). SUPPLY PRICE STRICTLY HIDDEN.",
+            "quantity_stepper": "Accessible stepper: minus button [-], numeric input (min 1, step 1), plus button [+]. Updating quantity automatically checks the selection checkbox.",
+            "action_button": "Secondary button 'View More Information' routing to '/product-detail.html?id=ID'"
+          }
+        },
+        "mobile_horizontal_strip": {
+          "breakpoint": "Visible on screens <=768px at the bottom of the viewport above the order bar",
+          "behavior": "Continuous smooth auto-scrolling touch-swipeable product carousel showcasing curated high-volume essentials (Sutures & Staplers); immediately pauses upon user touch/hover and resumes on touch release",
+          "card_compact_anatomy": "Compact mini-card (150px wide): image thumbnail, shortened product name, company tag, checkbox, mini qty stepper, and mini 'Info' link"
+        },
+        "floating_order_bar": {
+          "appearance": "Fixed bottom bar across the entire viewport (z-index: 990), animates up when selected_items.length > 0",
+          "content": {
+            "selected_summary": "'X Products Selected (Total Qty: Y)' with total estimated MRP indicator",
+            "cta_button": "Solid Teal button 'Review & Send Order' opening the Order Form Modal with badge count",
+            "quick_clear": "'Clear Selection' tertiary link"
+          }
+        },
+        "pagination": {
+          "type": "Server-side pagination with 24 products per page",
+          "controls": "Previous, page number pills with active state, Next, Jump to page input"
+        }
+      }
+    },
+    "view_2_order_form_modal": {
+      "route": "Overlay modal accessible from Catalog or Detail page via Floating Order Bar",
+      "actor": "Procurement Buyer submitting Purchase Order inquiry",
+      "key_decision": "Confirm line items and quantities, provide hospital/clinic destination coordinates, and dispatch via official WhatsApp API.",
+      "components": {
+        "modal_header": "Title 'Review Your Medical Order' + close [×] button and ESC key listener",
+        "order_items_table": {
+          "columns": ["Product", "Company / Sub-category", "Unit MRP", "Quantity", "Subtotal", "Remove"],
+          "editable_qty": "Directly update quantities in the table with instant subtotal and total recalculations",
+          "empty_state": "If all items removed: 'No items selected. Browse catalog to add surgical supplies' + 'Return to Catalog' button"
+        },
+        "buyer_details_form": {
+          "fields": [
+            { "id": "buyer_name", "label": "Buyer / Contact Person Name", "type": "text", "required": true, "placeholder": "e.g. Dr. A. Sharma or Rajesh Kumar (OT Store)" },
+            { "id": "facility_name", "label": "Clinic / Hospital / Firm Name", "type": "text", "required": true, "placeholder": "e.g. City Life Multispeciality Hospital" },
+            { "id": "city", "label": "City / Location", "type": "text", "required": true, "placeholder": "e.g. Mumbai, Maharashtra" },
+            { "id": "phone", "label": "Phone / Mobile Number", "type": "tel", "required": true, "placeholder": "e.g. +91 98765 43210" },
+            { "id": "delivery_notes", "label": "Delivery Notes / Urgent Requirement", "type": "textarea", "required": false, "placeholder": "e.g. Required within 48 hours for general surgery OT batch" }
+          ]
+        },
+        "order_summary_footer": {
+          "totals_display": "Total Items: X | Total Units: Y | Est. MRP Value: ₹Z (Wholesale supply rate negotiated via WhatsApp)",
+          "whatsapp_cta_button": {
+            "label": "Send Order via WhatsApp",
+            "icon": "whatsapp_icon",
+            "style": "whatsapp_green",
+            "action": "Validates form fields, formats structured WhatsApp text payload with bullet points, encodes URI, and opens https://api.whatsapp.com/send?phone=SITE_WHATSAPP_NUMBER&text=PAYLOAD"
+          }
+        }
+      }
+    },
+    "view_3_product_detail": {
+      "route": "/product-detail.html?id=:id",
+      "actor": "Surgeon, Clinical Head, or Procurement Officer verifying clinical specs",
+      "key_decision": "Verify suture needle specifications, clinical material compatibility, inspect slides/video, and add to current multi-item order.",
+      "components": {
+        "breadcrumbs": "Home / [Main Category] / [Sub-category] / [Product Name]",
+        "gallery_section": {
+          "main_image": "High-res interactive image preview with hover magnifier",
+          "thumbnails": "Row of up to 4 alternate images (image_url_1 to image_url_4) with click-to-swap and keyboard arrow support"
+        },
+        "primary_meta": {
+          "company_badge": "Company name with 'Verified Manufacturer' badge if is_company_authenticated",
+          "title": "Full clinical product title (e.g. Ethicon Vicryl Plus Antibacterial 3-0)",
+          "pricing": "MRP: ₹X,XXX (Incl. of all taxes). Clear note: 'Wholesale B2B institutional pricing applied in WhatsApp quotation.'",
+          "tax_info": "GST Tax Rate: X%",
+          "stock_status": "Institutional Stock: Available for Hospital Bulk Dispatch",
+          "order_box": "Quantity stepper + 'Add to Order List' button which synchronizes with global floating order bar"
+        },
+        "deep_tabs_section": {
+          "tab_1_specifications": "Key-value technical grid: Material, Needle Type, Suture Gauge, Tensile Retention, Absorption Profile, Sterilization Method, Box Packing Units",
+          "tab_2_suture_profile": "Dedicated suture profile card: Needle Curvature graphic indicator, Point type (Cutting, Reverse Cutting, Taper Point), Thread length, Coating details",
+          "tab_3_multimedia_resources": "Interactive embed links: Presentation Slide URL (viewer iframe/link), Surgical Video Presentation URL (YouTube/MP4 modal), Podcast Audio URL (HTML5 audio player)",
+          "tab_4_comparison_specs": "Comparison Specs JSON rendered as a comparative matrix contrasting this item against formulary equivalents (e.g., Vicryl vs Dexon vs Safil)",
+          "tab_5_supplier_contact": "Direct Supplier Contact Details & OT Helpdesk Phone / Email"
+        }
+      }
+    },
+    "view_4_admin_portal": {
+      "route": "/admin.html (or /admin)",
+      "actor": "Med-Edge Catalog Administrator",
+      "key_decision": "Update hospital emergency contacts, update catalog records, upload bulk product inventory via CSV.",
+      "security_note": "Direct URL access only. Protected by session password. No entry points in public navigation.",
+      "components": {
+        "auth_gate": "Clean password prompt if unauthenticated ('Enter Admin Access Key')",
+        "admin_tabs": [
+          {
+            "id": "site_settings",
+            "title": "Site & Contact Settings",
+            "fields": [
+              { "name": "whatsapp_order_number", "label": "WhatsApp Order Number (with country code, e.g. 9198XXXXXXXX)", "type": "text" },
+              { "name": "shop_phone_number", "label": "Top Bar Support Phone Number", "type": "text" },
+              { "name": "hero_bg_image_url", "label": "Hero Warehouse Background Image URL", "type": "url" }
+            ],
+            "save_button": "Update Settings"
+          },
+          {
+            "id": "product_management",
+            "title": "Products Directory & CRUD",
+            "actions": ["+ Add New Product button", "Search & Filter Admin Table"],
+            "table_columns": ["ID", "Image", "Product Name", "Company", "Category", "MRP", "Supply Price (Private)", "Tax %", "Auth Badge", "Actions (Edit / Delete)"],
+            "product_modal": "Comprehensive form with all fields: names, categories, prices, images 1..4, suture profile JSON, comparison JSON, media URLs, supplier contacts"
+          },
+          {
+            "id": "csv_bulk_upload",
+            "title": "CSV Bulk Upload & Export",
+            "features": [
+              "Download Sample CSV Template button with pre-filled headers and exemplar rows",
+              "Drag-and-drop CSV file uploader with validation report preview (valid rows count, errors per row)",
+              "Commit Upload button to batch insert/update SQLite records"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "states_and_edge_cases": {
+    "loading": "Skeleton shimmer pulse cards for product grid and detail images during fetch",
+    "empty_search": "Informative empty state: 'No surgical products found matching \"XYZ\". Try checking for spelling or clear active brand filters.' with 'Reset Filters' CTA",
+    "network_error": "Non-blocking alert banner with 'Retry Connection' button",
+    "validation_errors": "Form fields outline in status-danger red with inline micro-copy beneath the invalid field; inputs and draft selections preserved in localStorage",
+    "whatsapp_offline_or_blocked": "If WhatsApp web protocol fails to initiate, offer 1-click 'Copy Order Text to Clipboard' so the buyer can paste into SMS, Email, or WhatsApp Web manually."
+  },
+  "builder_implementation_spec": {
+    "vanilla_architecture": "Pure HTML5, CSS3, and ES6 JavaScript. No framework overhead. Store state in a lightweight `MedEdgeStore` object synchronized with `localStorage` for active order selections.",
+    "database_schema": {
+      "products": "id INTEGER PRIMARY KEY AUTOINCREMENT, product_name TEXT, company_name TEXT, main_category TEXT, sub_category TEXT, is_company_authenticated BOOLEAN DEFAULT 1, mrp_price REAL, supply_price REAL, tax_percentage REAL DEFAULT 12.0, image_url_1 TEXT, image_url_2 TEXT, image_url_3 TEXT, image_url_4 TEXT, brief_info TEXT, full_specifications TEXT, presentation_slide_url TEXT, video_presentation_url TEXT, podcast_audio_url TEXT, comparison_specs_json TEXT, suture_profile_details TEXT, supplier_contact_details TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
+      "site_settings": "id INTEGER PRIMARY KEY, whatsapp_order_number TEXT, shop_phone_number TEXT, hero_bg_image_url TEXT, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+    },
+    "whatsapp_message_format": "Med-Edge Purchase Order Request%0A%0A🏥 *Facility:* {facility_name}%0A👤 *Contact:* {buyer_name} ({phone})%0A📍 *Location:* {city}%0A📝 *Notes:* {delivery_notes}%0A%0A📦 *Order Items ({total_items} items, {total_qty} units):*%0A{item_lines}%0A%0A💰 *Total MRP Value:* ₹{total_mrp}%0APlease provide institutional wholesale quotation and dispatch timeline."
+  }
+}

@@ -1,0 +1,40 @@
+/* ==========================================================
+   Custom global footer (Bihar Drugs Agency) — styles scoped to
+   .bda-f-main-footer so they never reset the rest of the app.
+   ========================================================== */
+:root { --bda-global-nav-color: #0f172a; --text-footer: #f8fafc; --accent-color: #00bfb3; --dark-neutral: #e2e8f0; }
+.bda-f-main-footer, .bda-f-main-footer * { box-sizing: border-box; }
+.bda-f-main-footer h2, .bda-f-main-footer h3, .bda-f-main-footer p { margin: 0; padding: 0; }
+.bda-f-main-footer { background-color: var(--bda-global-nav-color); color: var(--text-footer); padding: 3rem 1.5rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; width: 100%; position: relative; z-index: 20; margin-top: 72px; }
+.bda-f-footer-container { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 3.5fr 4.5fr 4fr; gap: 2.5rem; align-items: start; }
+.bda-f-logo-area h2 { font-size: 2.25rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--text-footer); }
+.bda-f-logo-cyan { color: #00bfb3; }
+.bda-f-quick-links { font-size: 0.95rem; color: var(--text-footer); margin-bottom: 1.5rem; }
+.bda-f-quick-links a { color: var(--text-footer); text-decoration: none; margin: 0 4px; font-size: 1.05rem; font-weight: 500; position: relative; padding-bottom: 4px; transition: color 0.2s, opacity 0.2s; }
+.bda-f-quick-links a::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 0; height: 2px; background-color: var(--accent-color); transition: width 0.3s ease, left 0.3s ease; }
+.bda-f-quick-links a:hover { color: var(--accent-color); opacity: 0.95; }
+.bda-f-quick-links a:hover::after { width: 100%; left: 0; }
+.bda-f-brand-name { font-size: 1.15rem; font-weight: 700; color: var(--text-footer); }
+.bda-f-contact-area { display: flex; flex-direction: column; gap: 1.25rem; }
+.bda-f-info-row { display: flex; align-items: center; gap: 1rem; }
+.bda-f-icon-circle { width: 42px; height: 42px; background: var(--text-footer); border: 1px solid var(--bda-global-nav-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.bda-f-icon-circle svg { width: 20px; height: 20px; fill: var(--accent-color); }
+.bda-f-info-text { font-size: 0.95rem; line-height: 1.4; color: var(--text-footer); }
+.bda-f-about-area h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; color: var(--text-footer); }
+.bda-f-about-text { font-size: 0.88rem; line-height: 1.6; color: var(--text-footer); margin-bottom: 1.5rem; }
+.bda-f-social-wrapper { display: flex; gap: 0.75rem; }
+.bda-f-social-box { width: 36px; height: 36px; background-color: var(--text-footer); border-radius: 4px; display: flex; align-items: center; justify-content: center; text-decoration: none; transition: transform 0.2s; }
+.bda-f-social-box:hover { transform: translateY(-3px); }
+.bda-f-social-box svg { width: 18px; height: 18px; }
+/* Added: compact legal bar */
+.bda-f-legal-bar { max-width: 1200px; margin: 2.5rem auto 0; padding-top: 1.25rem; border-top: 1px solid rgba(248, 250, 252, 0.12); display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; justify-content: center; font-size: 0.85rem; }
+.bda-f-legal-bar a { color: var(--dark-neutral); text-decoration: none; opacity: 0.85; transition: color 0.2s, opacity 0.2s; }
+.bda-f-legal-bar a:hover { color: var(--accent-color); opacity: 1; }
+@media (max-width: 768px) {
+  .bda-f-main-footer { padding-bottom: 90px; margin-top: 0; }
+  .bda-f-footer-container { grid-template-columns: 1fr; gap: 2.5rem; text-align: center; }
+  .bda-f-info-row { flex-direction: column; gap: 0.5rem; }
+  .bda-f-social-wrapper { justify-content: center; }
+}
+body[data-page="admin"] .bda-f-main-footer { display: none; }
+@media print { body:not(.print-ledger-only) .bda-f-main-footer, .support-widget { display: none !important; } }

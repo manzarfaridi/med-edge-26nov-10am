@@ -1,0 +1,50 @@
+{
+  "summary": "First full run on Med-Edge. Backend: 27/27 pytest pass. Covered public settings/filters/products (q, repeated company, main/sub category, pagination limits, detail, 404 for bad and missing ids, supply_price never returned), admin login 401 and token, 401 on every admin route with no token or a bad token, product CRUD with GET checks, validation 422, settings update/validation/restore, CSV insert/update-by-id/row errors/bad header 400. Frontend checked with Playwright on desktop 1920 and mobile 390. Working: hero (heading, Call Now tel:+919876543210, Browse scrolls to the catalog), no Admin link anywhere public, instant search, no-results state and reset, companies search/checkboxes/count badge/Clear All, categories main->sub, chips removal and Clear all, grid/list toggle, checkbox/qty auto-check and order bar counts, saved after reload, modal qty edit/remove synced to the cards, form validation (required fields, phone 10-15 digits), WhatsApp popup (wa.me redirects to api.whatsapp.com/send with an itemised message), buyer details restored, detail page (gallery thumbs, specs, comparison table, YouTube iframe, audio, placeholders, auto-check, Add & Review Order, search redirect, invalid-id message), admin login wrong/right, session kept after reload, search, add (required + JSON validation), edit, delete, sample CSV download, CSV upload result, settings save shown on home, logout. Found 2 JS bugs on the admin page (unhandled promise rejections), 2 mobile CSS bugs, plus a few minor issues.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/login", "issue": "The brute-force lock is keyed on the FIRST entry of X-Forwarded-For (auth._client_ip). A client can set this header itself, so an attacker can send a new fake IP on each try and get past the 5-attempts lock. Use the last trusted proxy hop or request.client, or add a global counter. Code review only; not exploited during testing."},
+      {"endpoint": "GET /api/settings", "issue": "Response includes the internal Mongo document 'id' (6afb...). Harmless, but it could be excluded in settings_out."},
+      {"endpoint": "PUT /api/admin/settings", "issue": "hero_bg_image_url is not checked on the server (any string up to 1000 chars). The frontend safeUrl guards rendering; optionally validate http(s) or '/' on the server too."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Admin panel – tab switching race (admin.js loadRows/renderSettingsTab)", "issue": "Reload /admin, which opens the Products tab, then switch to the CSV tab before the product list has loaded. When loadRows() finishes, $('admin-rows') is null -> 'Cannot set properties of null (setting innerHTML)' unhandled rejection. In preview the Emergent error overlay then blocks all clicks. renderSettingsTab has the same race: a slow publicApi.settings() can overwrite a tab the user already switched to. Fix: in loadRows/renderSettingsTab, return early if the target element or the active tab has changed (e.g. a render token).", "selector": "#admin-rows, [data-testid='admin-tab-csv']", "priority": "HIGH"},
+      {"component": "Admin panel – guarded() rethrows", "issue": "guarded() shows a toast and then rethrows. The callers (settings form submit, loadRows, onRowAction, CSV upload click) are event handlers that do not catch, so any API error such as 422 'shop_phone_number: String should have at least 6 characters' becomes an unhandled promise rejection. Reproduced: Site Settings -> phone 'abc' -> Save. The toast shows, then the Emergent overlay blocks the UI. Fix: catch in the handlers, or make guarded return null instead of rethrowing.", "selector": "[data-testid='settings-save-btn']", "priority": "HIGH"},
+      {"component": "Mobile strip qty input", "issue": "On 390px the quantity number in the 'Quick Order' strip cards cannot be seen: white text on a white input. The value is '1', but .strip-section sets color:#fff and '.qty input' has no color of its own. Fix: add color: var(--text) (or navy) to .qty input.", "selector": "[data-testid^='strip-qty-input-']", "priority": "MEDIUM"},
+      {"component": "Mobile header", "issue": "At <=768px the header has no side padding: the logo touches the left edge (x=0), the Login/Register button touches the right edge (390) and the search bar runs edge to edge. Cause: base.css @media 768 '.header-inner { padding: 10px 0 }' overrides '.container { padding: 0 16px }' on the same element. Fix: 'padding: 10px 16px'.", "selector": ".header-inner", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Mobile home with order bar", "issues": ["The floating order bar covers the footer bottom text and contact links. Add body padding-bottom while the bar is visible."]},
+      {"screen": "Order modal", "issues": ["The total reads '1 products · Total Qty 2': 'products' should be singular when there is 1 item (order.js renderTable)."]},
+      {"screen": "Footer", "issues": ["The footer phone href keeps spaces (tel:+91 55555 66666) while the hero strips them. Use the same format in both."]},
+      {"screen": "Seed images", "issues": ["Several sutures share the same images (suture-1/suture-2 used by Vicryl, Safil, Prolene, Premilene). The Ethilon image is a sewing needle with red thread, which looks out of place for a surgical catalog."]},
+      {"screen": "Detail breadcrumb", "issues": ["The main category breadcrumb links to /#catalog without applying the category filter."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_med_edge_api.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Fix the admin tab-switch race in admin.js loadRows()/renderSettingsTab() (null innerHTML unhandled rejection)",
+    "Stop guarded() errors becoming unhandled rejections in the admin event handlers (settings save with invalid phone reproduces it)",
+    "Add a text color to '.qty input' so the mobile strip quantity can be seen",
+    "Restore side padding on the mobile header (.header-inner padding: 10px 16px)",
+    "Optional: key the login brute-force lock on a trusted IP, not the X-Forwarded-For first hop",
+    "Optional: pluralization in the modal total, body padding for the order bar on mobile, footer tel href format"
+  ],
+  "critical_code_review_comments": [
+    "auth._client_ip trusts a client-supplied X-Forwarded-For[0], so the lock can be bypassed",
+    "admin.js: async renders write to DOM nodes that may be gone after a tab switch; guarded() rethrows into uncaught handlers",
+    "The cart is not cleared after a successful WhatsApp send. Likely intentional, but consider offering 'Clear selection' after sending",
+    "routes_public.filters runs distinct + aggregate on every home load. Fine now; cache it when the catalog grows to 1000+",
+    "UI pagination (>24 items) was not testable with only 10 seeded products; the backend pagination was tested"
+  ],
+  "updated_files": ["/app/backend/tests/test_med_edge_api.py"],
+  "success_rate": {"backend": "100%", "frontend": "90%"},
+  "test_credentials": "Admin password MedEdge-Admin-7Q4x92 from /app/memory/test_credentials.md works. I used 2 wrong attempts in total (1 API, 1 UI).",
+  "seed_data_creation": "None kept. TEST_ products created (API CRUD, CSV, UI add, UI CSV) were all deleted by id. Settings restored to +919876543210 / +919876543210 / /images/hero.jpg. The 10 seeded products are untouched.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<url> pytest tests/ (27 tests). Retest the admin tab-switch race (reload /admin -> click CSV tab at once), the invalid settings save (phone 'abc'), the mobile strip qty text color and the mobile header padding. To check WhatsApp, capture the popup with page.context.on('page'); stubbing window.open does not work here because Emergent's script interferes."
+}

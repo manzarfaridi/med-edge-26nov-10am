@@ -1,0 +1,46 @@
+{
+  "summary": "Phase 2 tested end to end: 51 backend pytest tests (26 Phase 1 regression tests, updated for the email/password admin login, plus 25 new Phase 2 tests). 49 passed, 2 failed (2 small backend bugs). UI flows tested with Playwright, all working: register modal with KYC files (txt, >5MB and fake-PDF files rejected in the browser and by the server), header badge, Go Pro, Ledger and Logout buttons, login/logout, wrong password message, logged-in and guest WhatsApp orders (message starts with '*Order Ref: MED-', POST /api/orders sent before WhatsApp opens, cart cleared), admin non-admin block, the iteration_1 tab race (no page errors now), approve -> client ledger #1 with running total and scheme progress, KYC reject (remarks required in the UI) -> buyer sees reason + re-upload form -> re-upload sets pending, admin opens KYC docs (blob URL), the 4 smart CTA states of the Pro popup, Pro view (dual pricing, gallery thumbs, 3 media tabs, suture card, comparison table, sample request -> admin Samples tab -> dispatched), pricing 'Online payment coming soon', admin plan price 0 / disable hides the plan on /pricing, mobile strip qty text, mobile header padding 10px 16px, order bar no longer covers the footer (body padding 130px).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "auth.is_pro (affects /api/auth/me, /api/products/{id}, /api/compare, every endpoint that calls is_pro)", "issue": "A pro_expires_at stored without a timezone (e.g. '2030-01-01T00:00:00', which is easy to type by hand when making a Pro user in Mongo, as the docs tell you to) makes datetime.fromisoformat() return a naive datetime. Comparing it with datetime.now(timezone.utc) raises TypeError, so the endpoint returns 500. The user cannot log in or see any page. Fix: if dt.tzinfo is None: dt = dt.replace(tzinfo=timezone.utc), and wrap the parsing in try/except."},
+      {"endpoint": "POST /api/admin/users/{id}/kyc", "issue": "The server accepts kyc_status='rejected' with empty admin_remarks (200). Only the UI enforces remarks. Add a model_validator to KycDecisionIn that requires remarks when the status is rejected."},
+      {"endpoint": "POST /api/auth/register", "issue": "If save_kyc_file fails on the 2nd or 3rd file, the user doc is deleted but files already uploaded (db.files records and storage objects) stay orphaned."},
+      {"endpoint": "POST /api/auth/login", "issue": "The lockout is an in-memory dict keyed only by email. It resets on restart, is not shared across workers and never prunes other emails. Anyone can lock out a known buyer or the admin for 15 minutes by sending 5 bad passwords (DoS). Consider email+IP keying or a Mongo TTL collection."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "index.html header", "issue": "A static 'Login / Register' button is in the HTML before router boot (which waits for views, settings, the module and session). Clicks before boot finishes do nothing (reproduced: the first Playwright click right after load did not open the modal).", "selector": "[data-testid='login-register-btn']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/pricing", "issues": ["The 2 plan cards are left-aligned in a wide container, which leaves the right ~45% of the desktop screen empty. Center them or limit the grid width."]},
+      {"screen": "Pro popup (pending KYC)", "issues": ["The disabled 'KYC Under Review' button is white text on light teal, which is low contrast."]},
+      {"screen": "Mobile header when logged in", "issues": ["The sticky header is about 145px tall (logo row + badges row + search) on a 390x844 screen, about 17% of the viewport."]},
+      {"screen": "Admin Site Settings", "issues": ["Validation errors show raw pydantic text, e.g. 'shop_phone_number: String should have at least 6 characters'. Map them to friendly field labels."]},
+      {"screen": "Home hero", "issues": ["'Browse 1000+ Products' while the catalog has 10 products (copy)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_med_edge_api.py", "/app/backend/tests/test_phase2_api.py", "/app/backend/tests/set_user_state.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Make is_pro() handle a naive or invalid pro_expires_at (assume UTC, catch ValueError) so it never returns 500",
+    "Require admin_remarks on the server when the KYC status is rejected",
+    "Optional: clean up partially uploaded KYC files when registration fails; make the brute-force lock harder to use for DoS",
+    "Optional: center the pricing cards, raise the contrast of the disabled CTA, make the mobile logged-in header more compact, show friendly settings errors, attach the header login handler sooner (or render the placeholder disabled)"
+  ],
+  "critical_code_review_comments": [
+    "auth.is_pro: fromisoformat on user-editable data without tz normalisation or try/except (500 risk)",
+    "KycDecisionIn: no server-side rule for rejection remarks",
+    "admin.js openDoc: blob URLs are never revoked (URL.revokeObjectURL), a small memory leak in long admin sessions",
+    "admin.js is 600 lines; consider splitting it per tab (orders/kyc/samples/settings) before it passes 700",
+    "No unique-index check found in this review for users.email; register relies on DuplicateKeyError. Make sure the startup creates a unique index on users.email (and orders_ledger.order_reference_no)"
+  ],
+  "updated_files": ["/app/backend/tests/test_med_edge_api.py (admin login via /api/auth/login; removed /api/admin/me; partial settings update)", "/app/backend/tests/test_phase2_api.py (new)", "/app/backend/tests/set_user_state.py (new helper)", "/app/memory/test_credentials.md (added UI test user)"],
+  "success_rate": {"backend": "96% (49/51)", "frontend": "100% of tested flows (design notes only)"},
+  "seed_data_creation": "Kept for inspection: user test_ui_reg_51112d@example.com / Test@1234 (free_user, KYC verified), order MED-1006 (approved, belongs to this user), guest order MED-1007 (pending, user_id null, buyer 'TEST Guest') and 1 sample request 'TEST_UI Hospital' (dispatched). Pytest users, orders and samples were deleted by id. Site settings were restored to the defaults and checked in Mongo. test_buyer1 was not changed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<url> python -m pytest tests/ -q (51 tests, xdist -n 2 from pytest.ini). The 2 expected failures until fixed: test_reject_without_remarks_refused and test_naive_expiry_no_500. Change test-user state with tests/set_user_state.py. WhatsApp: capture the popup with page.context.on('page'). Don't evaluate a string ending in a function assignment in page.evaluate (Playwright calls the function, which gave a false double window.print). The Pro popup opens on its own for non-Pro users on the product detail page.",
+  "rca of the issue": "Naive expiry 500: models.User.pro_expires_at is a free-form string. is_pro does datetime.fromisoformat(value) > datetime.now(timezone.utc), and Python raises TypeError when comparing a naive and an aware datetime. Repro: set pro_expires_at='2030-01-01T00:00:00' in Mongo, then GET /api/auth/me returns 500."
+}

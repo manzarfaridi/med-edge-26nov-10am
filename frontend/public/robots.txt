@@ -1,0 +1,12 @@
+# robots.txt for Med-Edge / Bihar Drugs Agency
+# Public pages (home, products, brands, reviews, about, FAQ, contact, pricing) can be indexed.
+# Private areas and the API are kept out of search engines.
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /distributor
+Disallow: /account
+Disallow: /api/
+
+# Add this line once sitemap.xml exists and the live domain is final:
+# Sitemap: https://YOUR-DOMAIN/sitemap.xml
