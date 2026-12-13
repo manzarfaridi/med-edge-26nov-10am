@@ -100,8 +100,16 @@ function resetModalView() {
   $("order-form").style.display = "";
   $("order-result").hidden = true;
   $("order-po-actions").hidden = true;
-  $("order-track-share").hidden = true;
-  $("order-track-share").innerHTML = "";
+  let trackShare = $("order-track-share");
+  if (!trackShare && $("order-result")) {
+    trackShare = document.createElement("div");
+    trackShare.id = "order-track-share";
+    $("order-result").appendChild(trackShare);
+  }
+  if (trackShare) {
+    trackShare.hidden = true;
+    trackShare.innerHTML = "";
+  }
   lastPO = null;
   $("order-pin-route").hidden = true;
   $("order-submit-label").textContent = DEFAULT_SUBMIT_LABEL;
