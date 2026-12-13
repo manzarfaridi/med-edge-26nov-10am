@@ -190,10 +190,15 @@ async def list_users(kyc_status: Optional[Literal["pending", "verified", "reject
 
 @router.post("/users/{user_id}/kyc")
 async def decide_kyc(user_id: str, body: KycDecisionIn):
-    res = await db.users.update_one({"_id": parse_object_id(user_id, "User"), "role": {"$nin": list(STAFF_ROLES)}},
-                                    {"$set": {"kyc_status": body.kyc_status, "admin_remarks": body.admin_remarks}})
-    if res.matched_count == 0:
+    oid = parse_object_id(user_id, "User")
+    doc = await db.users.find_one({"_id": oid, "role": {"$nin": list(STAFF_ROLES)}})
+    if not doc:
         raise HTTPException(status_code=404, detail="User not found")
+    if not user_out(User.from_mongo(doc))["kyc_submitted"]:
+        raise HTTPException(status_code=400, detail="This buyer has not submitted any KYC proof yet")
+    await db.users.update_one({"_id": oid}, {"$set": {"kyc_status": body.kyc_status, "admin_remarks": body.admin_remarks}})
+    # the newest decision replaces any older KYC alert on the buyer's dashboard
+    await db.notifications.update_many({"user_id": user_id, "kind": "kyc", "dismissed": False}, {"$set": {"dismissed": True}})
     ok = body.kyc_status == "verified"
     await notify_user(user_id, "kyc", body.kyc_status, "KYC verified" if ok else "KYC rejected",
                       "Your KYC documents are verified. Pro features can now be unlocked." if ok

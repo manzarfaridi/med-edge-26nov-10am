@@ -1081,10 +1081,10 @@ async function loadKyc() {
         <button type="button" class="ot-remove" style="color:var(--teal-700)" data-ledger="${u.id}" data-testid="admin-kyc-ledger-${u.id}">View ledger</button></td>
       <td>
         <input class="inline-note" placeholder="Remarks (shown to buyer)" value="${esc(u.admin_remarks)}" data-remarks data-testid="admin-kyc-remarks-${u.id}" />
-        <div class="row-actions" style="justify-content:flex-start;margin-top:6px">
+        ${u.kyc_submitted ? `<div class="row-actions" style="justify-content:flex-start;margin-top:6px">
           <button type="button" class="btn btn-teal btn-sm" data-kyc="verified" data-testid="admin-kyc-approve-${u.id}">Approve</button>
           <button type="button" class="btn btn-danger btn-sm" data-kyc="rejected" data-testid="admin-kyc-reject-${u.id}">Reject</button>
-        </div>
+        </div>` : '<div class="cat-count" style="margin-top:6px">Waiting for the buyer to submit KYC</div>'}
         ${u.kyc_status !== "pending" ? `<div style="margin-top:6px">${notifyBtn(waLink(u.phone, kycMessage(u)), `admin-notify-kyc-${u.id}`)}</div>` : ""}
       </td>
     </tr>`).join("") : '<tr><td colspan="7">No buyers here.</td></tr>';

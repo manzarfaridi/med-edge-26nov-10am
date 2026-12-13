@@ -9,6 +9,7 @@ img, video, iframe, canvas { max-width: 100%; }
   .admin-top-actions .user-chip { max-width: 100%; flex: 1 1 100%; }
 }
 .admin-login-card, .admin-login-card input, .admin-login-card .btn { box-sizing: border-box; min-width: 0; max-width: 100%; }
+.admin-login-card { max-width: min(400px, 100%); }
 @media (max-width: 420px) { .admin-login-card { padding: 24px 18px; } }
 .csv-drop input[type="file"] { max-width: 100%; }
 

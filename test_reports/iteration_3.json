@@ -1,0 +1,41 @@
+{
+  "summary": "Tested quick sign-up without KYC, the /account dashboard, single-proof KYC, admin KYC decisions, address edit, account deletion, order tracking, pin-route, guest orders, public route smoke tests and responsive layouts. Backend: 13/13 new pytest tests pass (tests/test_kyc_single_signup.py), plus a manual 429 rate-limit check on /api/orders/track (request 8 onward got 429 with Retry-After, because the UI had already used 3). UI checks with Playwright all passed: the sign-up form has no KYC uploader and lands on /account; the profile view is the default; the amber 'Complete KYC / Please complete the KYC to ahead' card is first in the sidebar; there are 5 KYC options; terms are unchecked and Submit is disabled until ticked; medical_student_id shows only the institution and file inputs, while the other options show the registration input (GST shows a missing-registration error); submit leads to kyc-submitted-view and the card shows 'KYC Under Review'; admin reject needs a remark (toast); the buyer then sees 'Resubmit KYC' plus the remarks and the form; resubmit, then admin approve, then the card shows 'KYC Verified'; an invalid PIN shows an error and a valid address persists after reload; delete (checkbox, confirm dialog) removes the user, files and notifications and redirects home. All 13 public routes plus /pricing and /account showed no console or page errors and no horizontal overflow at 320 and 1920. The /admin, /company, /distributor and /rep login panels render. The account page uses the accordion at 320/390/768 and the sidebar at 820. The Support popover opens, fits at 320 and closes on Esc and on outside click. One CSS bug was found and fixed: the staff login cards stretched to full width on desktop.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/me/kyc-single", "issue": "The rate limit (10/hour) is keyed by IP only and counts failed validation attempts. A buyer who fixes a few form errors, or several clinics behind one NAT, can be locked out for up to an hour ('Too many requests'). Reproduced during testing. Key it on user id (or user id + IP) and/or count only successful submissions."},
+      {"endpoint": "POST /api/me/kyc-single (resubmission after rejection)", "issue": "The old rejected file is not removed or flagged. /api/me/profile kyc_documents lists both the old id.pdf and the new gst.pdf. The old URL field (e.g. ima_reg_url) stays set, so admin sees a 'MCI / Student ID' doc button for the stale proof next to the new GST proof. Clear the other *_url fields and soft-delete the previous KYC files on resubmit."},
+      {"endpoint": "POST /api/admin/users/{id}/kyc", "issue": "Admin can mark a buyer 'verified' even when kyc_submitted is false (no document). New buyers also default to kyc_status='pending', so the admin 'Pending' filter lists buyers who never submitted anything. Reject verification when no proof was submitted (400), or use a distinct 'not_submitted' status."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "account.js status alerts", "issue": "After a KYC rejection, the 'KYC rejected' alert stays on /account after the buyer resubmits and even after admin verifies, so both 'KYC verified' and 'KYC rejected' alerts show at once. Dismiss or replace older kyc notifications on resubmit or decision.", "selector": "#account-alerts .status-alert", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/admin, /company, /distributor, /rep login", "issues": ["FIXED by testing agent: mobile.css set .admin-login-card max-width:100% globally, overriding admin.css max-width:400px, so the login card was 1872px wide at 1920. Now max-width:min(400px,100%) (400px on desktop, 272px at 320)."]},
+      {"screen": "/account KYC card", "issues": ["Copy 'Please complete the KYC to ahead' is ungrammatical (it matches the requested spec; consider 'to proceed ahead')."]},
+      {"screen": "Header", "issues": ["When logged in, the header user icon is a plain link to /account, not a dropdown. This works, but the review request mentioned a 'user icon dropdown'."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_kyc_single_signup.py", "/app/test_reports/pytest/pytest_iter3.xml"],
+  "action_items": [
+    "Key the /api/me/kyc-single rate limit on user id instead of IP only.",
+    "On KYC resubmission, clear stale proof URL fields and soft-delete the old KYC files.",
+    "Block admin KYC 'verified' for buyers with no submitted proof; consider a 'not_submitted' state for new buyers.",
+    "Dismiss stale 'KYC rejected' notifications when the buyer resubmits or admin verifies."
+  ],
+  "critical_code_review_comments": [
+    "routes_auth.submit_single_kyc: the rate_limit dependency runs before auth and validation, so 400 validation failures use up the quota.",
+    "routes_auth.delete_my_account keeps orders_ledger rows (user_id still set). This is probably intended for business records; confirm it matches the privacy policy.",
+    "admin.js is 1239 lines; consider splitting it (KYC, samples and orders tabs into modules).",
+    "Admin document open uses window.open + blob URL. The API download (/api/files/{id}) returns 200 for admin. In headless Chromium the popup stayed about:blank (the PDF blob is probably downloaded), so the visual preview was not confirmed."
+  ],
+  "updated_files": ["/app/frontend/public/css/mobile.css", "/app/backend/tests/test_kyc_single_signup.py"],
+  "success_rate": {"backend": "100% (13/13 + 429 check)", "frontend": "100% of requested flows; 1 CSS bug fixed, 1 low-priority UI issue"},
+  "seed_data_creation": "Created and deleted TEST buyers through the API/UI (test_kyc_*, test_del_*, test_ui_cc40b1@example.com). Verified in Mongo that no leftover users, files or notifications remain. One guest order remains: MED-1002 (buyer TEST_Guest, phone 9123456780, PIN 823001), because there is no delete endpoint. Seeded buyer m38099@test.in was only read; it is unchanged (pending, medical_student_id). The backend was restarted once to clear the in-memory KYC rate limiter after it blocked testing.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use pytest -n 0 (pytest.ini forces xdist). The rate limiters are in-memory and per IP: register 10/h, kyc_single 10/h, order-track 10/10min. The test file uses about 4 register calls, 9 kyc calls and 3 track calls per run. Order MED-1002 / 9123456780 can be used for tracking tests. The delete-account UI uses window.confirm, so accept the dialog in Playwright. Legacy tests in test_phase2_api.py still target the removed /api/auth/kyc-documents; ignore them."
+}

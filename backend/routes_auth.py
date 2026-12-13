@@ -1,5 +1,6 @@
 # Account routes: quick buyer sign-up, login, me, single-proof KYC, private file download, self profile/address/delete.
 import re
+import time
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
@@ -197,7 +198,20 @@ SINGLE_KYC_LABELS = {  # proof_type -> (user url field, label, registration numb
 }
 
 
-@router.post("/me/kyc-single", dependencies=[Depends(rate_limit("kyc_single", 10, 3600))])
+_kyc_hits: dict[str, list[float]] = {}
+
+
+def _kyc_rate_limit(user_id: str, limit: int = 10, window: int = 3600) -> None:
+    """Per-buyer limit on KYC uploads (not per IP, so clinics behind one network are not blocked together)."""
+    now = time.time()
+    hits = [t for t in _kyc_hits.get(user_id, []) if t > now - window]
+    if len(hits) >= limit:
+        raise HTTPException(status_code=429, detail="Too many KYC uploads. Please try again later.")
+    hits.append(now)
+    _kyc_hits[user_id] = hits
+
+
+@router.post("/me/kyc-single")
 async def submit_single_kyc(
     proof_type: str = Form(..., min_length=2, max_length=40),
     institution_name: str = Form(..., min_length=2, max_length=140),
@@ -224,8 +238,12 @@ async def submit_single_kyc(
         raise HTTPException(status_code=400, detail="Please upload a valid KYC document (PDF, JPG, or PNG)")
 
     data, ext, ctype = await read_kyc_upload(document, label)
+    _kyc_rate_limit(user.id)  # counted only once the form and file are valid
+    # a resubmission replaces the earlier (rejected) proof: old files are removed so admin sees one current proof
+    await delete_owner_kyc_files(user.id)
     file_url = await save_kyc_file(user.id, proof_type, document.filename, data, ext, ctype)
     updates = {
+        "drug_license_url": "", "gst_doc_url": "", "ima_reg_url": "",
         url_field: file_url,
         "kyc_proof_type": proof_type,
         "kyc_proof_label": label,
@@ -236,4 +254,5 @@ async def submit_single_kyc(
         "admin_remarks": "",
     }
     await db.users.update_one({"_id": ObjectId(user.id)}, {"$set": updates})
+    await db.notifications.update_many({"user_id": user.id, "kind": "kyc", "dismissed": False}, {"$set": {"dismissed": True}})
     return user_out(User.from_mongo(await db.users.find_one({"_id": ObjectId(user.id)})))
