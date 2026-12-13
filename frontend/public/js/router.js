@@ -16,6 +16,7 @@ const ROUTES = {
   "/about": { view: "about", load: () => import("./about.js") },
   "/company": { view: "company", load: () => import("./company.js") },
   "/rep": { view: "rep", load: () => import("./rep.js") },
+  "/blogs": { view: "page", load: () => import("./pages.js") },
   "/faq": { view: "page", load: () => import("./pages.js") },
   "/privacy-policy": { view: "page", load: () => import("./pages.js") },
   "/terms": { view: "page", load: () => import("./pages.js") },

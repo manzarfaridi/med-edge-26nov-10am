@@ -82,7 +82,7 @@
 <footer class="bda-f-main-footer" id="site-footer" data-testid="site-footer">
     <div class="bda-f-footer-container">
         
-        <!-- Column 1: Logo, Nav Links, Download App & Social Media -->
+        <!-- Column 1: Logo, Download App, Feedback, Plain Contact & Social Media -->
         <div class="bda-f-col-brand">
             <div class="bda-f-brand-header">
                 <div class="bda-f-logo-symbol" aria-hidden="true">
@@ -98,39 +98,18 @@
                                 <animateTransform attributeName="gradientTransform" type="rotate" from="0 0.5 0.5" to="360 0.5 0.5" dur="3.5s" repeatCount="indefinite"/>
                             </linearGradient>
                         </defs>
-                        <!-- Entire Needle + Thread Group rotates continuously like a globe -->
                         <g class="bda-f-globe-spin">
-                            <!-- Single Loop Suture Thread -->
                             <path d="M 6 66 C 14 54, 24 54, 25 63 C 26 71, 16 72, 16 63 C 16 55, 25 53, 33 61" 
                                   stroke="#6fd6cd" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-                            <!-- Curved Metallic Surgical Needle -->
                             <path d="M 32 60 C 48 86, 88 86, 104 42 C 107 32, 107 20, 104 11 C 105 21, 104 32, 100 41 C 85 80, 49 81, 35 58 Z" 
                                   fill="url(#footerNeedleGrad)" stroke="#e2e8f0" stroke-width="0.7"/>
                         </g>
                     </svg>
                 </div>
-                <h2>Med<span class="bda-f-logo-accent">-Edge</span> <span class="bda-f-logo-sub">Solutions</span></h2>
+                <h2><span class="bda-f-logo-white">Med</span><span class="bda-f-logo-mint">-Edge</span> <span class="bda-f-logo-sub">Solutions</span></h2>
             </div>
 
-            <!-- Desktop Inline Links -->
-            <div class="bda-f-desktop-links">
-                <a href="/" data-testid="footer-link-home">HOME</a>
-                <span class="bda-f-sep">|</span>
-                <a href="/about" data-testid="footer-link-about">ABOUT US</a>
-                <span class="bda-f-sep">|</span>
-                <a href="/contact" data-testid="footer-link-contact">CONTACT US</a>
-            </div>
-
-            <!-- Mobile Stacked Links -->
-            <ul class="bda-f-mobile-links">
-                <li><a href="/about">About Us</a></li>
-                <li><a href="/contact">Contact Us</a></li>
-                <li><a href="/">Home</a></li>
-                <li><a href="/brands" data-testid="footer-link-brands">Brands</a></li>
-                <li><a href="/reviews" data-testid="footer-link-reviews">Reviews</a></li>
-            </ul>
-
-            <!-- Download App Section -->
+            <!-- Download App Section (Ideal Gap Between Heading & Store Buttons) -->
             <div class="bda-f-app-section">
                 <p class="bda-f-section-label">DOWNLOAD APP</p>
                 <div class="bda-f-store-buttons">
@@ -151,9 +130,27 @@
                 </div>
             </div>
 
+            <!-- Help Us Improve & Feedback Button (Ideal Gap) -->
+            <div class="bda-f-feedback-section">
+                <p class="bda-f-section-label">HELP US IMPROVE</p>
+                <a href="/contact#feedback" class="bda-f-feedback-btn" data-testid="footer-feedback-btn">Give us feedback</a>
+            </div>
+
+            <!-- Plain Non-Callable Phone & Email (Matching Screenshot Style) -->
+            <div class="bda-f-plain-contact" data-testid="footer-contact-info">
+                <div class="bda-f-plain-row">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    <span data-testid="footer-phone">Phone: 09892361177</span>
+                </div>
+                <div class="bda-f-plain-row">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M22 6l-10 7L2 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span data-testid="footer-email">Email: info@med-edge.in</span>
+                </div>
+            </div>
+
             <!-- Social Media Section -->
             <div class="bda-f-social-section">
-                <p class="bda-f-section-label bda-f-desktop-only">SOCIAL MEDIA</p>
+                <p class="bda-f-section-label">SOCIAL MEDIA</p>
                 <div class="bda-f-social-wrapper">
                     <a href="https://x.com" target="_blank" rel="noopener" class="bda-f-social-box" title="X (Twitter)">
                         <svg viewBox="0 0 24 24"><path fill="#0b192c" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
@@ -174,45 +171,33 @@
             </div>
         </div>
 
-        <!-- Column 2: Feedback & Contact Details -->
-        <div class="bda-f-col-contact">
-            <a href="/contact#feedback" class="bda-f-feedback-btn" data-testid="footer-feedback-btn">Give us feedback</a>
-            <p class="bda-f-improve-label">HELP US IMPROVE</p>
-
-            <div class="bda-f-contact-list">
-                <div class="bda-f-info-row">
-                    <div class="bda-f-icon-circle">
-                        <svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
-                    </div>
-                    <div class="bda-f-info-text">
-                        <a href="tel:+919892361177" data-testid="footer-phone">09892361177</a>
-                    </div>
-                </div>
-
-                <div class="bda-f-info-row">
-                    <div class="bda-f-icon-circle">
-                        <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-                    </div>
-                    <div class="bda-f-info-text">
-                        <a href="mailto:info@med-edge.in">info@med-edge.in</a>
-                    </div>
-                </div>
-
-                <div class="bda-f-info-row">
-                    <div class="bda-f-icon-circle">
-                        <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
-                    </div>
-                    <div class="bda-f-info-text">
-                        <strong>Address:</strong> Khairat Ahmed Road, Near Mazar, Murarpur, Gaya, Bihar
-                    </div>
-                </div>
-            </div>
+        <!-- Column 2: ABOUT US (Home, About Us, Contact Us, Reviews, Blogs — Brands Removed) -->
+        <div class="bda-f-col-links">
+            <h3>ABOUT US</h3>
+            <ul class="bda-f-link-list">
+                <li><a href="/" data-testid="footer-link-home">Home</a></li>
+                <li><a href="/about" data-testid="footer-link-about">About Us</a></li>
+                <li><a href="/contact" data-testid="footer-link-contact">Contact Us</a></li>
+                <li><a href="/reviews" data-testid="footer-link-reviews">Reviews</a></li>
+                <li><a href="/blogs" data-testid="footer-link-blogs">Blogs</a></li>
+            </ul>
         </div>
 
-        <!-- Column 3: Policy & Terms -->
+        <!-- Column 3: BRANDS (Vertical Positioning Like Online Shop — 4 Companies One by One) -->
+        <div class="bda-f-col-links">
+            <h3>BRANDS</h3>
+            <ul class="bda-f-link-list" id="footer-brands-list" data-testid="footer-brands-list">
+                <li><a href="/brands?company=Ethicon">Ethicon (Johnson &amp; Johnson)</a></li>
+                <li><a href="/brands?company=Medtronic">Medtronic (Covidien)</a></li>
+                <li><a href="/brands?company=B.%20Braun">B. Braun</a></li>
+                <li><a href="/brands?company=Sutures%20India">Sutures India (Healthium)</a></li>
+            </ul>
+        </div>
+
+        <!-- Column 4: POLICY & TERMS -->
         <div class="bda-f-col-policy">
             <h3>POLICY &amp; TERMS</h3>
-            <ul class="bda-f-policy-list">
+            <ul class="bda-f-link-list">
                 <li><a href="/faq" data-testid="footer-link-faq">FAQ</a></li>
                 <li><a href="/refund-policy" data-testid="footer-link-refund">Return and Refunds Policy</a></li>
                 <li><a href="/order-tracking" data-testid="footer-link-tracking">Order Tracking</a></li>
@@ -222,12 +207,15 @@
                 <li><a href="/cookies-policy" data-testid="footer-link-cookies">Cookies Policy</a></li>
             </ul>
         </div>
+
     </div>
 
+    <!-- Bottom Copyright Bar -->
     <div class="bda-f-bottom-bar">
         <p>&copy; Copyright Med-Edge Solutions Private Limited</p>
     </div>
 </footer>
+
       <!-- ===== Floating order bar ===== -->
         <div class="order-bar" id="order-bar" data-testid="floating-order-bar" hidden>
             <div class="order-bar-inner">

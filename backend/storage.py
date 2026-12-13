@@ -2,6 +2,7 @@ import logging
 import mimetypes
 import os
 from pathlib import Path
+import shutil
 import uuid
 
 from fastapi import HTTPException, UploadFile
@@ -68,6 +69,29 @@ async def load_file(path: str) -> tuple[bytes, str]:
         raise HTTPException(status_code=404, detail="Could not load the document")
     content_type, _ = mimetypes.guess_type(str(full_path))
     return full_path.read_bytes(), content_type or "application/octet-stream"
+
+
+async def delete_owner_kyc_files(owner_id: str) -> int:
+    """Permanently delete all uploaded KYC files on disk and metadata in db.files for a user."""
+    deleted_count = 0
+    cursor = db.files.find({"owner_id": owner_id})
+    async for doc in cursor:
+        rel_path = doc.get("storage_path")
+        if rel_path:
+            full_path = LOCAL_STORAGE_DIR / rel_path
+            try:
+                if full_path.is_file():
+                    full_path.unlink()
+                    deleted_count += 1
+            except Exception as exc:
+                logger.warning("Failed deleting file %s: %s", full_path, exc)
+    owner_dir = LOCAL_STORAGE_DIR / "kyc_docs" / owner_id
+    if owner_dir.exists() and owner_dir.is_dir():
+        shutil.rmtree(owner_dir, ignore_errors=True)
+    await db.files.delete_many({"owner_id": owner_id})
+    return deleted_count
+
+
 def init_storage(force: bool = False) -> str:
     LOCAL_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
     return "local"

@@ -1,8 +1,9 @@
-// Shared header + footer: instant search, account area (login / ledger / Pro), contact links.
+// Shared header + footer: instant search, account area (login / ledger / Pro), live synced footer brands.
+import { publicApi } from "./api.js";
 import { ensureSearchCheck } from "./search-check.js";
 import { openAuthModal } from "./auth-modal.js";
 import { kycBadge, session } from "./session.js";
-import { debounce, userChip } from "./utils.js";
+import { debounce, esc, userChip } from "./utils.js";
 
 function renderAccountArea() {
   const area = document.getElementById("header-account");
@@ -23,6 +24,25 @@ function renderAccountArea() {
     session.logout();
     window.location.href = "/";
   });
+}
+
+async function syncFooterBrands() {
+  const listEl = document.getElementById("footer-brands-list");
+  if (!listEl) return;
+
+  try {
+    const brands = await publicApi.brands();
+    if (Array.isArray(brands) && brands.length > 0) {
+      listEl.innerHTML = brands
+        .map(
+          (b) =>
+            `<li><a href="/?company=${encodeURIComponent(b.name)}#catalog" data-testid="footer-brand-${esc(b.id || b.name)}">${esc(b.name)}</a></li>`
+        )
+        .join("");
+    }
+  } catch {
+    // Keep existing fallback items if offline
+  }
 }
 
 export function initHeader(settings, page) {
@@ -58,4 +78,5 @@ export function initHeader(settings, page) {
   });
 
   renderAccountArea();
+  syncFooterBrands();
 }
