@@ -225,3 +225,149 @@ body.has-order-bar { padding-bottom: 96px; }
   .kyc-file { grid-template-columns: minmax(0, 1fr) auto; }
   .kyc-file select { grid-column: 1 / -1; grid-row: 2; max-width: none; width: 100%; }
 }
+/* Responsive Account Dashboard (320px Mobile, Tablet & Desktop) */
+#account-root,
+#account-root * {
+  box-sizing: border-box;
+}
+
+#account-root {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.me-acc-shell {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.me-acc-sidebar,
+.me-acc-main {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.me-acc-main table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Tablet View (769px - 1024px) */
+@media (max-width: 1024px) {
+  .me-acc-shell {
+    grid-template-columns: 235px minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+/* Mobile View (320px - 768px) */
+@media (max-width: 768px) {
+  .me-acc-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .me-acc-sidebar,
+  .me-acc-main {
+    padding: 14px;
+    border-radius: 12px;
+  }
+
+  .me-proof-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .me-acc-main .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .me-acc-main input,
+  .me-acc-main textarea,
+  .me-acc-main select {
+    width: 100%;
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  .me-nav-item,
+  .me-logout-btn,
+  .me-acc-main .btn {
+    min-height: 44px;
+  }
+}
+
+/* Extra-Small Screens (320px - 375px) */
+@media (max-width: 375px) {
+  #account-root {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .me-acc-sidebar,
+  .me-acc-main {
+    padding: 12px;
+  }
+
+  .account-head h1 {
+    font-size: 20px;
+  }
+}
+/* Mobile Accordion Padding & Button Wrap Fix (320px+) */
+@media (max-width: 768px) {
+  .me-acc-sidebar .me-acc-main {
+    padding: 12px 10px;
+    border: 1px solid #e2e8f0;
+    box-shadow: none;
+  }
+
+  #delete-account-btn,
+  .me-acc-main .btn {
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.35;
+    padding: 10px 12px;
+    text-align: center;
+    height: auto;
+  }
+}
+/* Separate compact bottom box for Delete Profile & Data (below Logout) */
+.me-acc-sidebar {
+  display: flex;
+  flex-direction: column;
+}
+
+.me-sidebar-logout {
+  order: 4;
+}
+
+.me-nav-item[data-nav-tab="delete"] {
+  order: 5;
+  margin-top: 10px;
+  padding: 9px 12px !important;
+  border-radius: 10px !important;
+  border: 1px dashed #cbd5e1 !important;
+  background: #f8fafc !important;
+  color: #64748b !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  justify-content: space-between;
+  min-height: 38px !important;
+}
+
+.me-nav-item[data-nav-tab="delete"]:hover,
+.me-nav-item[data-nav-tab="delete"].is-active {
+  border-color: #fca5a5 !important;
+  background: #fff5f5 !important;
+  color: #dc2626 !important;
+}
+
+.me-nav-item[data-nav-tab="delete"] + .me-acc-main {
+  order: 6;
+}

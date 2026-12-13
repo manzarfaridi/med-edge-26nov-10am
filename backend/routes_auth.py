@@ -233,3 +233,43 @@ async def delete_my_account(body: DeleteAccountIn, user: User = Depends(get_curr
     await db.sample_requisitions.delete_many({"user_id": user.id})
     await db.users.delete_one({"_id": ObjectId(user.id)})
     return {"deleted": True}
+SINGLE_KYC_LABELS = {
+    "pharmacy_20a_20b": ("drug_license_url", "Pharmacy Drug License (20A & 20B)"),
+    "gst": ("gst_doc_url", "GST Certificate"),
+    "mci": ("ima_reg_url", "MCI / Medical Council of India Registration"),
+    "ot_nursing_ref": ("ima_reg_url", "O.T. / Nursing Student (Only for References)"),
+    "medical_student_id": ("ima_reg_url", "Medical Student College ID Card"),
+}
+
+
+@router.post("/me/kyc-single")
+async def submit_single_kyc(
+    proof_type: str = Form(..., min_length=2, max_length=40),
+    institution_name: str = Form(..., min_length=2, max_length=140),
+    registration_number: str = Form("", max_length=80),
+    terms_accepted: str = Form(...),
+    document: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+):
+    if terms_accepted.lower() not in ("true", "1", "yes", "on"):
+        raise HTTPException(status_code=400, detail="Please accept the Terms & Conditions to proceed")
+    if proof_type not in SINGLE_KYC_LABELS:
+        raise HTTPException(status_code=400, detail="Invalid KYC proof type selected")
+    if not document or not document.filename:
+        raise HTTPException(status_code=400, detail="Please upload a valid KYC document (PDF, JPG, or PNG)")
+
+    url_field, label = SINGLE_KYC_LABELS[proof_type]
+    data, ext, ctype = await read_kyc_upload(document, label)
+    file_url = await save_kyc_file(user.id, proof_type, document.filename, data, ext, ctype)
+
+    updates = {
+        url_field: file_url,
+        "clinic_or_firm_name": institution_name.strip(),
+        "kyc_proof_type": proof_type,
+        "kyc_proof_label": label,
+        "kyc_registration_number": registration_number.strip(),
+        "kyc_status": "pending",
+    }
+    await db.users.update_one({"_id": ObjectId(user.id)}, {"$set": updates})
+    updated_doc = await db.users.find_one({"_id": ObjectId(user.id)})
+    return user_out(User.from_mongo(updated_doc))

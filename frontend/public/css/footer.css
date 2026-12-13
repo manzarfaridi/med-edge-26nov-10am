@@ -423,3 +423,10 @@ body[data-page="rep"] .bda-f-main-footer {
     display: none !important;
   }
 }
+/* Remove white strip below footer when floating order bar is active */
+body.has-order-bar {
+  padding-bottom: 0 !important;
+}
+body.has-order-bar .bda-f-main-footer {
+  padding-bottom: 76px;
+}
