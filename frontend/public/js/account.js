@@ -8,14 +8,34 @@ import { esc, toast } from "./utils.js";
 
 const root = () => document.getElementById("account-root");
 
+function getAuthToken() {
+  if (typeof session.token === "function" && session.token()) return session.token();
+  if (session.token && typeof session.token === "string") return session.token;
+  for (const store of [sessionStorage, localStorage]) {
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      const v = store.getItem(k);
+      if (!v) continue;
+      if (v.startsWith("eyJ") && v.split(".").length === 3) return v;
+      if (v.startsWith("{")) {
+        try {
+          const parsed = JSON.parse(v);
+          if (parsed && typeof parsed.token === "string" && parsed.token.length > 10) return parsed.token;
+        } catch {}
+      }
+    }
+  }
+  return "";
+}
+
 async function apiReq(path, options = {}) {
-  const token = localStorage.getItem("mededge_token") || localStorage.getItem("token") || "";
+  const token = getAuthToken();
   const headers = { ...(options.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body && !(options.body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
   }
-  const res = await fetch(path, { ...options, headers });
+  const res = await fetch(path, { ...options, headers, credentials: "same-origin" });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.detail || "Request failed");
   return data;
@@ -51,8 +71,8 @@ function kycDetailsCardHTML(profile) {
   const docs = profile.kyc_documents || [];
   const docLabels = {
     drug_license: "Drug License",
-    gst_doc: "GST Certificate",
-    ima_reg: "IMA / Medical Registration",
+    gst_certificate: "GST Certificate",
+    ima_registration: "IMA / Medical Registration",
   };
 
   return `
