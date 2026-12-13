@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pymongo import ReturnDocument
 
 from auth import get_current_user, get_optional_user, require_pro
-from catalog import build_ledger, get_product_or_404, parse_object_id, resolve_distributor
+from catalog import LIVE_FILTER, build_ledger, get_product_or_404, parse_object_id, resolve_distributor
 from database import db
 from quote import build_quote
 from ratelimit import rate_limit
@@ -30,7 +30,7 @@ async def pin_route(pin: str = Query(..., pattern=r"^[1-9][0-9]{5}$")):
 async def create_order(body: OrderIn, user: User | None = Depends(get_optional_user)):
     """Saves the order BEFORE WhatsApp opens. Prices are computed on the server (supply + GST)."""
     ids = [parse_object_id(i.product_id) for i in body.items]
-    products = {p.id: p for p in [Product.from_mongo(d) async for d in db.products.find({"_id": {"$in": ids}})]}
+    products = {p.id: p for p in [Product.from_mongo(d) async for d in db.products.find({"_id": {"$in": ids}, **LIVE_FILTER})]}
     items, total_qty, total_amount = [], 0, 0.0
     for line in body.items:
         p = products.get(line.product_id)
@@ -74,7 +74,7 @@ class QuoteIn(BaseModel):
 async def pro_quote(body: QuoteIn, _: User = Depends(require_pro)):
     """Grand Sum & Tax Breakdown (supply price + GST per line) for the selected products. Pro members only."""
     ids = [parse_object_id(i.product_id) for i in body.items]
-    products = {str(d["_id"]): {**d, "id": str(d["_id"])} async for d in db.products.find({"_id": {"$in": ids}})}
+    products = {str(d["_id"]): {**d, "id": str(d["_id"])} async for d in db.products.find({"_id": {"$in": ids}, **LIVE_FILTER})}
     lines = []
     for item in body.items:
         p = products.get(item.product_id)
