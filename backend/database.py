@@ -16,6 +16,11 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("main_category", ASCENDING), ("sub_category", ASCENDING)], name="category"),
         IndexModel([("created_at", DESCENDING)], name="created_at_desc"),
         IndexModel([("company_id", ASCENDING)], name="company_id"),
+        IndexModel([("phone10", ASCENDING)], name="phone10"),
+    ],
+    "otp_codes": [
+        IndexModel([("phone10", ASCENDING), ("created_at", DESCENDING)], name="phone_created"),
+        IndexModel([("expires_at", ASCENDING)], name="expires_ttl", expireAfterSeconds=3600),  # purge an hour after expiry
     ],
     "site_settings": [IndexModel([("key", ASCENDING)], name="key", unique=True)],
     "users": [

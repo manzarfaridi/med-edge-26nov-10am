@@ -291,3 +291,19 @@ body.has-order-bar { padding-bottom: 96px; }
   .me-proof-form-box { padding: 12px; }
 }
 @media (max-width: 375px) { .account-head h1 { font-size: 20px; } .me-acc-main h2 { font-size: 17px; } }
+
+/* ---- Passwordless sign-in: Google + Mobile OTP ---- */
+.auth-step { animation: me-fade .18s ease; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 14px 0; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.otp-phone-row { display: flex; align-items: stretch; }
+.otp-cc { display: grid; place-items: center; padding: 0 12px; border: 1px solid var(--border-strong); border-right: 0; border-radius: var(--radius) 0 0 var(--radius); background: var(--subtle); color: var(--navy); font-weight: 600; }
+.otp-phone-row input { flex: 1; min-width: 0; border-radius: 0 var(--radius) var(--radius) 0 !important; }
+.otp-input { letter-spacing: .5em; font-family: var(--mono); font-size: 20px !important; text-align: center; }
+.otp-dev-badge { align-self: flex-start; margin: 0; padding: 6px 10px; border-radius: 8px; border: 1px dashed #f5c451; background: #fffbeb; color: #8a5a00; font-size: 12px; }
+.otp-dev-badge strong { font-family: var(--mono); letter-spacing: .12em; }
+.auth-note-left { text-align: left; font-size: 13px; color: var(--text-2); }
+.link-btn { border: 0; background: none; padding: 0 2px; color: var(--teal-700); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.link-btn:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+.me-kyc-wa { display: block; margin-top: -4px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; color: var(--wa-600); text-decoration: none; }
+.me-kyc-wa:hover { text-decoration: underline; }

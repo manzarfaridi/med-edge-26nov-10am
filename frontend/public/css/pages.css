@@ -162,3 +162,18 @@ body.menu-open .support-widget { z-index: 0; opacity: 0; visibility: hidden; poi
 /* Brands page: the "View Brand Products" link uses the plain Back-button look */
 a.back-link { text-decoration: none; }
 .brand-card > .back-link { align-self: flex-start; }
+
+/* Order tracking link sharing */
+.track-share { display: flex; flex-wrap: wrap; gap: 10px; }
+.track-share .btn { flex: 0 1 auto; }
+.order-track-share { margin: 4px 0 14px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+@media (max-width: 480px) { .track-share { flex-direction: column; } .track-share .btn { width: 100%; justify-content: center; } }
+
+/* Simulated Razorpay Test Checkout */
+.sim-panel { max-width: 460px; }
+.sim-methods { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 16px; }
+.sim-method { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1.5px solid var(--border-strong); border-radius: 10px; cursor: pointer; transition: border-color .15s, background .15s; }
+.sim-method:has(input:checked) { border-color: var(--teal); background: var(--teal-50); }
+.sim-method input { margin-top: 3px; accent-color: var(--teal); }
+.sim-method span { display: flex; flex-direction: column; gap: 2px; }
+.sim-method small { color: var(--text-2); font-size: 12px; }

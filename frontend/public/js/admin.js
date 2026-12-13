@@ -879,10 +879,10 @@ function orderMessage(o) {
 }
 
 function kycMessage(u) {
-  const ok = u.kyc_status === "verified";
-  return ok
-    ? `Hello ${u.full_name},\nYour Med-Edge KYC documents have been *VERIFIED*.\nYou can now unlock Med-Edge Pro features: ${window.location.origin}/pricing`
-    : `Hello ${u.full_name},\nYour Med-Edge KYC documents were *REJECTED*.\nReason: ${u.admin_remarks}\nPlease log in and re-upload: ${window.location.origin}/account`;
+  const proof = u.kyc_proof_label || "documents";
+  if (u.kyc_status === "verified") return `Hello ${u.full_name},\nYour Med-Edge KYC (${proof}) is *VERIFIED*.\nYou can now unlock Med-Edge Pro: ${window.location.origin}/pricing`;
+  if (u.kyc_status === "rejected") return `Hello ${u.full_name},\nYour Med-Edge KYC (${proof}) was *NOT APPROVED*.\nReason: ${u.admin_remarks || "-"}\nPlease resubmit from your account: ${window.location.origin}/account`;
+  return `Hello ${u.full_name},\nWe have received your Med-Edge KYC (${proof}). It is *UNDER REVIEW*; we will update you shortly.`;
 }
 
 const notifyBtn = (href, testid, label = "Notify Buyer via WhatsApp") => `<a class="btn btn-whatsapp btn-sm" href="${esc(href)}" target="_blank" rel="noopener" data-testid="${testid}">${esc(label)}</a>`;
@@ -1085,7 +1085,7 @@ async function loadKyc() {
           <button type="button" class="btn btn-teal btn-sm" data-kyc="verified" data-testid="admin-kyc-approve-${u.id}">Approve</button>
           <button type="button" class="btn btn-danger btn-sm" data-kyc="rejected" data-testid="admin-kyc-reject-${u.id}">Reject</button>
         </div>` : '<div class="cat-count" style="margin-top:6px">Waiting for the buyer to submit KYC</div>'}
-        ${u.kyc_status !== "pending" ? `<div style="margin-top:6px">${notifyBtn(waLink(u.phone, kycMessage(u)), `admin-notify-kyc-${u.id}`)}</div>` : ""}
+        ${u.kyc_submitted ? `<div style="margin-top:6px">${notifyBtn(waLink(u.phone, kycMessage(u)), `admin-notify-kyc-${u.id}`, u.kyc_status === "pending" ? "Acknowledge on WhatsApp" : "Notify Buyer via WhatsApp")}</div>` : ""}
       </td>
     </tr>`).join("") : '<tr><td colspan="7">No buyers here.</td></tr>';
   $("kyc-pagination").innerHTML = pagerHTML(data, "kyc");
@@ -1119,7 +1119,7 @@ async function onKycAction(e) {
   if (res) {
     toast(`KYC ${res.kyc_status} for ${res.full_name}.`);
     notifyPanel("kyc-notify", `KYC ${res.kyc_status} for ${res.full_name}. The buyer sees an alert on their dashboard.`,
-      waLink(res.phone, kycMessage(res)), "admin-notify-latest-kyc");
+      res.whatsapp_link || waLink(res.phone, kycMessage(res)), "admin-notify-latest-kyc");
     loadKyc();
   }
 }

@@ -121,11 +121,13 @@ export const distributorApi = {
 };
 
 export const authApi = {
-  login: (email, password) => post("/auth/login", { email, password }), // admin / distributor staff only
+  login: (email, password) => post("/auth/login", { email, password }), // staff panels only (admin / company / distributor / rep)
   config: () => get("/auth/config"),
   google: (credential) => post("/auth/google", { credential }),
   googleRegister: (form) => request("POST", "/auth/google/register", { form }),
-  register: (form) => request("POST", "/auth/register", { form }), // trial servers only (BUYER_PASSWORD_LOGIN=1)
+  otpSend: (phone) => post("/auth/otp/send", { phone }),
+  otpVerify: (phone, otp) => post("/auth/otp/verify", { phone, otp }),
+  otpRegister: (body) => post("/auth/otp/register", body),
   me: () => get("/auth/me"),
   myLedger: () => get("/my-ledger"),
   notifications: () => get("/my-notifications"),
@@ -140,6 +142,7 @@ export const authApi = {
 export const payApi = {
   createOrder: (plan) => post("/subscription/create-order", { plan }),
   verify: (body) => post("/subscription/verify", body),
+  simulatePay: (order_id, method) => post("/subscription/simulate-pay", { order_id, method }), // Simulated Test Checkout only
 };
 
 /* ---- Admin (admin role required) ---- */

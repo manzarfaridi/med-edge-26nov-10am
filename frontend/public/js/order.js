@@ -3,6 +3,7 @@ import { publicApi } from "./api.js";
 import { cart } from "./cart.js";
 import { buildPO, downloadPO, money, sharePO } from "./po.js";
 import { session } from "./session.js";
+import { bindTrackShare, trackShareHTML, trackingUrl } from "./track-share.js";
 import { clampQty, debounce, digitsOnly, esc, formatINR, imgSrc, toast, waNumber } from "./utils.js";
 
 const BUYER_KEY = "medEdgeBuyer";
@@ -99,6 +100,8 @@ function resetModalView() {
   $("order-form").style.display = "";
   $("order-result").hidden = true;
   $("order-po-actions").hidden = true;
+  $("order-track-share").hidden = true;
+  $("order-track-share").innerHTML = "";
   lastPO = null;
   $("order-pin-route").hidden = true;
   $("order-submit-label").textContent = DEFAULT_SUBMIT_LABEL;
@@ -112,6 +115,14 @@ function showResult(title, text) {
   $("order-quote").hidden = true;
   $("order-form").style.display = "none";
   $("order-result").hidden = false;
+}
+
+/** Order confirmation: "Track your order" link with Copy + WhatsApp share. */
+function showTrackShare(ref, phone) {
+  const box = $("order-track-share");
+  box.innerHTML = `<p class="cat-count">Track this order anytime: <a href="${esc(trackingUrl(ref, phone))}" target="_blank" rel="noopener" data-testid="order-track-link">${esc(ref)} live status</a></p>${trackShareHTML(ref, phone, "order-confirm")}`;
+  box.hidden = false;
+  bindTrackShare(box);
 }
 
 let pinSeq = 0;
@@ -251,6 +262,7 @@ async function onSubmit(e) {
       showResult(`Enquiry ${saved.order_reference_no} received`,
         `We don't have a distributor for PIN ${buyer.pin_code} yet. Our team has your order and will contact you on ${buyer.phone} once a distributor is assigned. Nothing was sent on WhatsApp. You can download your Purchase Order below.`);
       showPoActions(po, saved.order_reference_no, buyer, "");
+      showTrackShare(saved.order_reference_no, buyer.phone);
       return;
     }
     if (tab) {
@@ -262,6 +274,7 @@ async function onSubmit(e) {
     showResult(`Order ${saved.order_reference_no} saved${saved.linked_to_account ? " to your account" : ""}`,
       "WhatsApp has opened with your order: tap Send there to place it. Your Purchase Order (PDF) is ready below to download or share.");
     showPoActions(po, saved.order_reference_no, buyer, waUrl);
+    showTrackShare(saved.order_reference_no, buyer.phone);
   } catch (err) {
     if (tab) tab.close();
     showFormError(`Could not save your order: ${err.message}`);

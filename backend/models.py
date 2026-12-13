@@ -151,7 +151,8 @@ class User(BaseDocument):
     clinic_or_firm_name: str = ""
     email: str
     phone: str = ""
-    password_hash: str = ""  # empty for Google-only accounts
+    phone10: str = ""        # normalised 10-digit Indian mobile used for SMS OTP login
+    password_hash: str = ""  # staff (admin / company / distributor / rep) only; buyers are passwordless
     google_sub: str = ""
     role: Role = "free_user"
     kyc_status: KycStatus = "pending"

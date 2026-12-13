@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Literal, Optional
 
 from bson import ObjectId
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from pydantic import ValidationError
 
 from auth import require_admin, user_out
@@ -15,6 +15,7 @@ from catalog import (build_filter, build_ledger, get_product_or_404, get_setting
 from company_lookup import resolve_company_id
 from database import db
 from permissions import STAFF_ROLES
+from whatsapp import kyc_message, send_whatsapp_background, wa_link
 from models import (KycDecisionIn, Order, OrderDecisionIn, Product, ProductFields, SampleRequisition,
                     SampleStatusIn, SiteSettingsFields, SiteSettingsUpdate, User)
 
@@ -189,7 +190,7 @@ async def list_users(kyc_status: Optional[Literal["pending", "verified", "reject
 
 
 @router.post("/users/{user_id}/kyc")
-async def decide_kyc(user_id: str, body: KycDecisionIn):
+async def decide_kyc(user_id: str, body: KycDecisionIn, request: Request):
     oid = parse_object_id(user_id, "User")
     doc = await db.users.find_one({"_id": oid, "role": {"$nin": list(STAFF_ROLES)}})
     if not doc:
@@ -203,7 +204,10 @@ async def decide_kyc(user_id: str, body: KycDecisionIn):
     await notify_user(user_id, "kyc", body.kyc_status, "KYC verified" if ok else "KYC rejected",
                       "Your KYC documents are verified. Pro features can now be unlocked." if ok
                       else f"Your KYC documents were rejected. Reason: {body.admin_remarks}. Please re-upload.")
-    return user_out(User.from_mongo(await db.users.find_one({"_id": ObjectId(user_id)})))
+    user = User.from_mongo(await db.users.find_one({"_id": ObjectId(user_id)}))
+    text = kyc_message(body.kyc_status, user.full_name, user.kyc_proof_label, body.admin_remarks, request.headers.get("origin", ""))
+    send_whatsapp_background(user.phone, text)  # automatic only when the WhatsApp Cloud API is configured
+    return {**user_out(user), "whatsapp_link": wa_link(user.phone, text)}
 
 
 @router.get("/users/{user_id}/ledger")

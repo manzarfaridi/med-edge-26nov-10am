@@ -1,5 +1,6 @@
 // Static content pages: About, Blogs, FAQ, Privacy, Terms, Refund & Cancellation, Order Tracking, Disclaimer, Cookies Policy.
 import { CONTACT, TAGLINE, pageHead } from "./page-kit.js";
+import { bindTrackShare, trackShareHTML } from "./track-share.js";
 
 const section = (title, body) => `<section class="panel info-section"><h2>${title}</h2>${body}</section>`;
 const list = (items) => `<ul class="info-list">${items.map((i) => `<li>${i}</li>`).join("")}</ul>`;
@@ -225,6 +226,13 @@ const PAGES = {
       const resEl = document.getElementById("track-result");
       const btn = document.getElementById("track-submit-btn");
 
+      const qs = new URLSearchParams(window.location.search);
+      const qRef = (qs.get("ref") || "").trim().toUpperCase().slice(0, 20);
+      const qPhone = (qs.get("phone") || "").replace(/\D/g, "").slice(-10);
+      if (qRef) document.getElementById("track-order-id").value = qRef;
+      if (qPhone) document.getElementById("track-phone").value = qPhone;
+      if (qRef && qPhone) setTimeout(() => form.requestSubmit(), 0); // shared tracking link: show the status straight away
+
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const ref = document.getElementById("track-order-id").value.trim().toUpperCase();
@@ -297,8 +305,15 @@ const PAGES = {
             </div>
             <h3 style="font-size:1rem;margin:0 0 12px;color:#0f172a;">Shipment &amp; Activity Timeline</h3>
             <div>${timelineHTML || "<p>Order logged and awaiting confirmation.</p>"}</div>
+            <p class="cat-count" style="margin:16px 0 8px">Share live tracking with your team or the hospital store:</p>
+            ${trackShareHTML(data.order_reference_no, phone, "order-track")}
           `;
           resEl.style.display = "block";
+          bindTrackShare(resEl);
+          const shareable = new URL(window.location.href);
+          shareable.searchParams.set("ref", data.order_reference_no);
+          shareable.searchParams.set("phone", phone.replace(/\D/g, "").slice(-10));
+          window.history.replaceState(null, "", shareable);
         } catch (err) {
           errEl.textContent = err.message || "Unable to fetch order status right now.";
           errEl.style.display = "block";

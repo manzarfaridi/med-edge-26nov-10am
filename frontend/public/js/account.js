@@ -137,7 +137,7 @@ function sidebarHTML(p, panel) {
   const staff = isStaff(p);
   return `
     <aside class="me-acc-sidebar no-print" aria-label="Account sections" data-testid="account-sidebar">
-      ${kycCardHTML(p)}${panelIf("kyc", panel)}
+      ${kycCardHTML(p)}${p.kyc_whatsapp_link && kycState(p) === "review" ? `<a class="me-kyc-wa" href="${esc(p.kyc_whatsapp_link)}" target="_blank" rel="noopener" data-testid="kyc-card-whatsapp-link">Notify Med-Edge on WhatsApp &rsaquo;</a>` : ""}${panelIf("kyc", panel)}
       ${navItemHTML("profile", "My Profile &amp; Dispatch Address")}${panelIf("profile", panel)}
       ${navItemHTML("ledger", "My Orders &amp; Executed Ledger")}${panelIf("ledger", panel)}
       <div class="me-sidebar-logout">
@@ -170,9 +170,15 @@ function kycSubmittedHTML(p) {
         ${p.kyc_submitted_at ? infoTile("Submitted On", esc(formatDate(p.kyc_submitted_at))) : ""}
         ${docs.length ? infoTile("Uploaded Documents", docs.map((d) => `<span class="badge badge-teal">${esc(d.original_name || "Document")}</span>`).join(" "), true) : ""}
       </div>
-      <button type="button" class="btn btn-teal btn-sm" data-nav-tab="profile" data-testid="kyc-edit-profile-btn">Edit Dispatch Address / Profile</button>
+      <div class="me-actions">
+        ${kycWhatsAppBtn(p, "Notify Med-Edge on WhatsApp")}
+        <button type="button" class="btn btn-teal btn-sm" data-nav-tab="profile" data-testid="kyc-edit-profile-btn">Edit Dispatch Address / Profile</button>
+      </div>
     </div>`;
 }
+
+const kycWhatsAppBtn = (p, label) => (p.kyc_whatsapp_link
+  ? `<a class="btn btn-whatsapp btn-sm" href="${esc(p.kyc_whatsapp_link)}" target="_blank" rel="noopener" data-testid="kyc-whatsapp-btn">${esc(label)}</a>` : "");
 
 function kycFormInnerHTML(opt, values = {}) {
   return `
@@ -194,7 +200,7 @@ function kycFormHTML(p) {
       <p class="eyebrow">KYC Verification</p>
       <h2>Complete Your KYC — Upload Any One Proof</h2>
       <p class="muted-text">Choose your registration category. The matching form opens below.</p>
-      ${p.kyc_status === "rejected" && p.admin_remarks ? `<div class="notice notice-danger me-notice" data-testid="kyc-rejected-remarks"><strong>Previous KYC rejected:</strong> ${esc(p.admin_remarks)}</div>` : ""}
+      ${p.kyc_status === "rejected" && p.admin_remarks ? `<div class="notice notice-danger me-notice" data-testid="kyc-rejected-remarks"><strong>Previous KYC rejected:</strong> ${esc(p.admin_remarks)}<div style="margin-top:8px">${kycWhatsAppBtn(p, "Ask Med-Edge on WhatsApp")}</div></div>` : ""}
       <div class="me-proof-grid" role="radiogroup" aria-label="KYC proof type">
         ${KYC_OPTIONS.map((o) => `
           <button type="button" role="radio" aria-checked="${o.id === opt.id}" class="me-proof-option ${o.id === opt.id ? "is-selected" : ""}" data-select-proof="${o.id}" data-testid="kyc-option-${o.id}">

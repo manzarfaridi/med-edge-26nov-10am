@@ -19,8 +19,22 @@ JWT_EXPIRE_HOURS = int(os.environ.get("JWT_EXPIRE_HOURS", "72"))
 
 # Google sign-in (buyers). Leave empty to disable the button.
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
-# Old buyer accounts with a password can still log in with it only if this is 1 (staff = admin/distributor always can)
-BUYER_PASSWORD_LOGIN = os.environ.get("BUYER_PASSWORD_LOGIN", "0") == "1"
+
+# Mobile SMS OTP login (buyers). SMS_PROVIDER = fast2sms | msg91 | twilio.
+#   fast2sms: SMS_API_KEY = API key; SMS_SENDER_ID + SMS_DLT_TEMPLATE_ID for the DLT route (else the "otp" route)
+#   msg91:    SMS_API_KEY = authkey; SMS_DLT_TEMPLATE_ID = MSG91 OTP template id
+#   twilio:   SMS_API_KEY = "ACCOUNT_SID:AUTH_TOKEN"; SMS_SENDER_ID = Twilio phone number (+1...)
+SMS_PROVIDER = os.environ.get("SMS_PROVIDER", "").strip().lower()
+SMS_API_KEY = os.environ.get("SMS_API_KEY", "").strip()
+SMS_SENDER_ID = os.environ.get("SMS_SENDER_ID", "").strip()
+SMS_DLT_TEMPLATE_ID = os.environ.get("SMS_DLT_TEMPLATE_ID", "").strip()
+# OTP Dev Mode: with no SMS gateway, the OTP is logged and shown in the sign-in window. Trial/preview servers ONLY.
+OTP_DEV_MODE = os.environ.get("OTP_DEV_MODE", "0") == "1" and not (SMS_PROVIDER and SMS_API_KEY)
+SMS_ENABLED = bool(SMS_PROVIDER and SMS_API_KEY)
+
+# Optional WhatsApp Cloud API (Meta) for automatic KYC alerts; one-click wa.me links always work without it.
+WHATSAPP_CLOUD_TOKEN = os.environ.get("WHATSAPP_CLOUD_TOKEN", "").strip()
+WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "").strip()
 
 # Default admin account, created/refreshed at startup
 ADMIN_EMAIL = os.environ["ADMIN_EMAIL"].strip().lower()
@@ -46,3 +60,8 @@ STORAGE_APP_NAME = os.environ.get("STORAGE_APP_NAME", "med-edge")
 # Razorpay (Test Mode). Payments stay disabled until both keys are set.
 def razorpay_keys() -> tuple[str, str]:
     return os.environ.get("RAZORPAY_KEY_ID", "").strip(), os.environ.get("RAZORPAY_KEY_SECRET", "").strip()
+
+
+def razorpay_simulated() -> bool:
+    """Simulated Test Checkout: only when RAZORPAY_SIMULATION=1 AND no real keys are set. Never enable on the live site."""
+    return os.environ.get("RAZORPAY_SIMULATION", "0") == "1" and not all(razorpay_keys())
