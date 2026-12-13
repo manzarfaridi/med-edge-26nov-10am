@@ -13,11 +13,16 @@ const ROUTES = {
   "/pricing": { view: "pricing", load: () => import("./pricing.js") },
   "/admin": { view: "admin", load: () => import("./admin.js") },
   "/distributor": { view: "distributor", load: () => import("./distributor.js") },
-  "/about": { view: "page", load: () => import("./pages.js") },
+  "/about": { view: "about", load: () => import("./about.js") },
+  "/company": { view: "company", load: () => import("./company.js") },
+  "/rep": { view: "rep", load: () => import("./rep.js") },
   "/faq": { view: "page", load: () => import("./pages.js") },
   "/privacy-policy": { view: "page", load: () => import("./pages.js") },
   "/terms": { view: "page", load: () => import("./pages.js") },
   "/refund-policy": { view: "page", load: () => import("./pages.js") },
+  "/order-tracking": { view: "page", load: () => import("./pages.js") },
+  "/disclaimer": { view: "page", load: () => import("./pages.js") },
+  "/cookies-policy": { view: "page", load: () => import("./pages.js") },
   "/brands": { view: "page", load: () => import("./brands.js") },
   "/contact": { view: "page", load: () => import("./contact.js") },
   "/reviews": { view: "page", load: () => import("./reviews.js") },
@@ -57,7 +62,7 @@ async function boot() {
   ]);
 
   document.getElementById("view").innerHTML = html;
-  if (route.view !== "admin" && route.view !== "distributor") {
+  if (!["admin", "distributor", "company", "rep"].includes(route.view)) {
     initHeader(settings, route.view);
     initOrder(settings);
     import("./support-widget.js").then((m) => m.initSupportWidget(settings));

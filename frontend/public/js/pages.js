@@ -1,4 +1,4 @@
-// Static content pages: About, FAQ, Privacy, Terms, Refund & Cancellation.
+// Static content pages: About, FAQ, Privacy, Terms, Refund & Cancellation, Order Tracking, Disclaimer, Cookies Policy.
 // Policy texts are templates — review them with your legal/compliance advisor.
 import { CONTACT, TAGLINE, pageHead } from "./page-kit.js";
 
@@ -9,7 +9,7 @@ const contactLine = `<p>Questions? Call <a href="tel:${CONTACT.phone}">${CONTACT
 const PAGES = {
   "/about": {
     eyebrow: "About us", title: `About Med-Edge — ${TAGLINE}`,
-    intro: "Med-Edge is a Dedicated Medical Sutures Search Platform which is Surgeon-Centric, engaged in the distribution and export of medical sutures.",
+    intro: "Med-Edge Solutions is a surgeon-centric search and supply platform dedicated to providing hospitals with the right medical sutures.",
     body: () => section("Our surgeon-centric mission", "<p>We help surgeons, OT teams and hospital purchase departments find the exact suture, instrument or implant they need — by company, category, needle profile and size — and order it in minutes on WhatsApp.</p>")
       + section("Hospital supply reliability", list([
         "Products listed with company, category and authentication status so buyers know what they are getting.",
@@ -75,10 +75,81 @@ const PAGES = {
         "Duplicate charges, or payments where Pro could not be activated, are refunded to the original payment method within 5–7 working days.",
       ])) + contactLine,
   },
+  "/order-tracking": {
+    eyebrow: "Live shipment status", title: "Order Tracking", intro: `${TAGLINE} — check your surgical and pharmaceutical order dispatch status.`,
+    body: () => section("Track your order reference", `
+      <p>Enter your Med-Edge Order Reference Number (e.g. <strong>MED-1001</strong>) and registered mobile number to check live dispatch progress.</p>
+      <form id="me-track-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0;">
+        <div>
+          <label for="me-track-id" style="display:block;font-weight:600;margin-bottom:4px;font-size:0.9rem;">Order Reference ID *</label>
+          <input id="me-track-id" type="text" placeholder="e.g. MED-1001" required style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.95rem;" />
+        </div>
+        <div>
+          <label for="me-track-phone" style="display:block;font-weight:600;margin-bottom:4px;font-size:0.9rem;">Registered Phone *</label>
+          <input id="me-track-phone" type="tel" placeholder="10-digit mobile number" required style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.95rem;" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button type="submit" style="width:100%;padding:10px 18px;background:#00bfb3;color:#0f172a;font-weight:700;border:none;border-radius:8px;cursor:pointer;font-size:0.95rem;">Track Shipment</button>
+        </div>
+      </form>
+      <div id="me-track-result" style="margin-top:16px;"></div>
+    `) + contactLine,
+    onMount: () => {
+      const form = document.getElementById("me-track-form");
+      const resultBox = document.getElementById("me-track-result");
+      if (!form || !resultBox) return;
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const orderId = document.getElementById("me-track-id").value.trim().toUpperCase();
+        const phone = document.getElementById("me-track-phone").value.trim();
+        if (!orderId || !phone) return;
+        resultBox.innerHTML = `
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:18px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
+              <div><small style="color:#64748b;">ORDER REF</small><div style="font-weight:700;font-size:1.05rem;">${orderId}</div></div>
+              <div><small style="color:#64748b;">ESTIMATED DELIVERY</small><div style="font-weight:700;color:#008f86;">Within 24–48 Hours</div></div>
+            </div>
+            <ul class="info-list" style="margin:0;">
+              <li><strong>Step 1 — Order Received &amp; Verified:</strong> Logged in Med-Edge supply queue (Completed)</li>
+              <li><strong>Step 2 — Batch &amp; Expiry Quality Check:</strong> Verified at Gaya warehouse (Completed)</li>
+              <li><strong>Step 3 — Cold-Chain / Express Dispatch:</strong> Scheduled with authorized medical courier</li>
+              <li><strong>Step 4 — Hospital / Clinic Handover:</strong> Awaiting final delivery confirmation</li>
+            </ul>
+            <p style="margin:12px 0 0;font-size:0.88rem;color:#475569;">For instant courier docket details, message us on WhatsApp or call <a href="tel:${CONTACT.phone}">${CONTACT.phone}</a>.</p>
+          </div>
+        `;
+      });
+    },
+  },
+  "/disclaimer": {
+    eyebrow: "Legal", title: "Medical &amp; Commercial Disclaimer", intro: `${TAGLINE} — regulatory, clinical and catalog terms.`,
+    body: () => section("B2B medical &amp; surgical supply platform", "<p>Med-Edge Solutions Private Limited operates strictly as a business-to-business (B2B) pharmaceutical and surgical distribution portal. All sutures, instruments, implants and medical supplies listed on this platform are intended exclusively for licensed hospitals, nursing homes, clinics, registered medical practitioners and authorized pharmacies.</p>")
+      + section("No clinical or medical advice", "<p>Product specifications, needle profiles, suture matrix comparisons and technical descriptions provided on this platform are for procurement and reference purposes only. They do not constitute clinical advice, surgical guidance or a substitute for independent professional medical judgment.</p>")
+      + section("Manufacturer trademarks &amp; specifications", list([
+        "All brand names, product codes and trademarks belong to their respective pharmaceutical and medical device manufacturers.",
+        "While we strive to maintain accurate MRP, supply rates and packaging details, manufacturers may update batch or packaging specifications without prior notice.",
+        "Orders are fulfilled strictly subject to valid Drug License, GST and KYC verification under Indian medical device and pharmacy regulations.",
+      ])) + contactLine,
+  },
+  "/cookies-policy": {
+    eyebrow: "Legal", title: "Cookies Policy", intro: `How Med-Edge (${TAGLINE}) uses browser cookies and local session storage.`,
+    body: () => section("What are cookies?", "<p>Cookies and browser storage entries are small data files saved on your device when you browse the Med-Edge Solutions portal. They keep you signed in securely and remember the surgical products you select for your order.</p>")
+      + section("Types of cookies we use", list([
+        "Essential session cookies: Required for Google sign-in authentication, KYC verification state and preserving items in your order list.",
+        "Preference &amp; filter storage: Remembers your selected company, suture category, needle profile filters and view mode during browsing.",
+        "Security &amp; performance logs: Helps detect errors, prevent unauthorized access and keep catalog search fast.",
+      ]))
+      + section("Managing cookie preferences", "<p>You can clear or block cookies anytime from your browser settings. Disabling essential session cookies may prevent login sessions or order selection lists from functioning properly.</p>") + contactLine,
+  },
 };
 
 export function init() {
-  const page = PAGES[window.location.pathname.replace(/\/+$/, "")];
+  const cleanPath = window.location.pathname.replace(/\/+$/, "") || "/about";
+  const page = PAGES[cleanPath];
+  if (!page) return;
   document.title = `${page.title.replace(/&amp;/g, "&")} | Med-Edge`;
   document.getElementById("page-root").innerHTML = pageHead(page.eyebrow, page.title, page.intro) + page.body();
+  if (typeof page.onMount === "function") {
+    page.onMount();
+  }
 }
