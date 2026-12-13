@@ -97,7 +97,7 @@ async function onGoogleCredential(response) {
       return;
     }
     session.set(res.token, res.user);
-    window.location.reload();
+    window.location.href = '/account';
   } catch (err) {
     showGoogleError(err.message);
   }
@@ -161,7 +161,7 @@ async function submitRegister(e) {
   } catch (err) {
     showError(form, err.message);
     btn.disabled = false;
-    btn.textContent = "Create account & Upload KYC";
+    btn.textContent = "Create Account";
   }
 }
 
@@ -184,7 +184,7 @@ function mount() {
     try {
       const res = await authApi.login(email, password);
       session.set(res.token, res.user);
-      window.location.reload();
+      window.location.href = '/account';
     } catch (err) { showError(form, err.message); }
   });
   $("dev-register-btn").addEventListener("click", () => {
@@ -212,3 +212,5 @@ export function closeAuthModal() {
   kycUploader?.clear();
   setPasswordMode(false);
 }
+
+document.querySelectorAll('#google-reg-form .kyc-box, #trial-register-form .kyc-box').forEach(el => el.hidden = true); ['reg-submit','trial-reg-submit'].forEach(id => { const b = document.getElementById(id); if(b) b.textContent = 'Create Account'; });

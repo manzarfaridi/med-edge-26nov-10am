@@ -52,32 +52,18 @@ async def auth_config():
     return {"google_client_id": GOOGLE_CLIENT_ID, "password_login": BUYER_PASSWORD_LOGIN}
 
 
-@router.post("/auth/google", dependencies=[Depends(rate_limit("google-login", 30, 600))])
-async def google_login(body: GoogleIn):
-    ident = await verify_google_credential(body.credential)
-    doc = await db.users.find_one({"email": ident["email"]})
-    if not doc:
-        return {"needs_registration": True, "email": ident["email"], "name": ident["name"]}
-    if ident["sub"] and doc.get("google_sub") != ident["sub"]:
-        await db.users.update_one({"_id": doc["_id"]}, {"$set": {"google_sub": ident["sub"]}})
-    user = User.from_mongo(doc)
-    if user.status != "active":
-        raise HTTPException(status_code=403, detail="This account is suspended. Please contact Med-Edge.")
-    return {"token": create_token(user.id), "user": user_out(user)}
-
-
 @router.post("/auth/google/register", status_code=201, dependencies=[Depends(rate_limit("register", 10, 3600))])
 async def google_register(
     credential: str = Form(..., min_length=20, max_length=4000),
     full_name: str = Form(..., min_length=2, max_length=80),
     clinic_or_firm_name: str = Form(..., min_length=2, max_length=120),
     phone: str = Form(..., min_length=10, max_length=16),
-    drug_license: UploadFile = File(...),
-    gst_doc: UploadFile = File(...),
-    ima_reg: UploadFile = File(...),
+    drug_license: UploadFile | None = File(None),
+    gst_doc: UploadFile | None = File(None),
+    ima_reg: UploadFile | None = File(None),
 ):
     ident = await verify_google_credential(credential)
-    files = {"drug_license": drug_license, "gst_doc": gst_doc, "ima_reg": ima_reg}
+    files = {k: f for k, f in {"drug_license": drug_license, "gst_doc": gst_doc, "ima_reg": ima_reg}.items() if f and f.filename}
     return await _create_buyer(full_name, clinic_or_firm_name, ident["email"], phone, files, google_sub=ident["sub"])
 
 
@@ -88,9 +74,28 @@ async def register(
     email: str = Form(..., max_length=200),
     phone: str = Form(..., min_length=10, max_length=16),
     password: str = Form(..., min_length=8, max_length=128),
-    drug_license: UploadFile = File(...),
-    gst_doc: UploadFile = File(...),
-    ima_reg: UploadFile = File(...),
+    drug_license: UploadFile | None = File(None),
+    gst_doc: UploadFile | None = File(None),
+    ima_reg: UploadFile | None = File(None),
+):
+    if not BUYER_PASSWORD_LOGIN:
+        raise HTTPException(status_code=403, detail="Please sign up with your Google account")
+    email = email.strip().lower()
+    if not EMAIL_RE.match(email):
+        raise HTTPException(status_code=400, detail="Please enter a valid email address")
+    files = {k: f for k, f in {"drug_license": drug_license, "gst_doc": gst_doc, "ima_reg": ima_reg}.items() if f and f.filename}
+    return await _create_buyer(full_name, clinic_or_firm_name, email, phone, files, password_hash=hash_password(password))
+
+@router.post("/auth/register", status_code=201, dependencies=[Depends(rate_limit("register", 10, 3600))])
+async def register(
+    full_name: str = Form(..., min_length=2, max_length=80),
+    clinic_or_firm_name: str = Form(..., min_length=2, max_length=120),
+    email: str = Form(..., max_length=200),
+    phone: str = Form(..., min_length=10, max_length=16),
+    password: str = Form(..., min_length=8, max_length=128),
+    drug_license: UploadFile | None = File(None),
+    gst_doc: UploadFile | None = File(None),
+    ima_reg: UploadFile | None = File(None),
 ):
     if not BUYER_PASSWORD_LOGIN:
         raise HTTPException(status_code=403, detail="Please sign up with your Google account")

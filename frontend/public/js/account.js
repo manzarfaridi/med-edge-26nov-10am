@@ -235,7 +235,7 @@ function sidebarHTML(p) {
     ? "Your account & documents are verified"
     : hasKyc
       ? "Documents submitted · View details"
-      : "Upload any 1 proof to unlock orders & Pro";
+      : "Please complete the KYC to ahead";
 
   return `
     <aside class="me-acc-sidebar no-print" aria-label="Account Sections">
@@ -515,7 +515,7 @@ function renderDashboard() {
     ? "Your account & documents are verified"
     : hasKyc
       ? "Documents submitted · View details"
-      : "Upload any 1 proof to unlock orders & Pro";
+      : "Please complete the KYC to ahead";
 
   const mobileAccordionHTML = `
     <div class="me-acc-sidebar" style="margin-top:16px">
@@ -746,7 +746,7 @@ export async function init() {
     state.alerts = alerts;
     state.profile = profile;
     const hasKyc = (profile.kyc_status === "verified" || profile.kyc_status === "pending") && (profile.kyc_documents?.length > 0 || profile.kyc_proof_label);
-    state.tab = hasKyc ? "profile" : "kyc";
+    state.tab = "profile";
     renderDashboard();
   } catch (err) {
     root().innerHTML = `<p class="form-error">${esc(err.message)}</p>`;

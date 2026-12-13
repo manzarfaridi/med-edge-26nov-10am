@@ -207,3 +207,6 @@ body.modal-open { overflow: hidden; }
 .qt-grand { margin-top: 6px; padding-top: 8px; border-top: 2px solid var(--navy); font-size: 17px; color: var(--navy); }
 .qt-grand strong { color: var(--navy); }
 .po-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 0 0 18px; }
+
+/* Hide inline KYC uploader inside sign-up modal */
+#auth-modal [id*="kyc"], #auth-modal [class*="kyc"] { display: none !important; }
