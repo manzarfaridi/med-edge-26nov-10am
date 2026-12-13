@@ -6,11 +6,32 @@ const ROOT = raw.startsWith("%") ? "" : raw.replace(/\/$/, "");
 const BASE = ROOT + "/api";
 const TOKEN_KEY = "medEdgeToken";
 
+// An admin "View as" tab keeps its read-only token in sessionStorage (private to that tab), so it never touches the
+// real login in localStorage.
+export const VIEW_AS_KEY = "mededge_view_as";
 export const tokenStore = {
-  get: () => localStorage.getItem(TOKEN_KEY) || "",
+  get: () => sessionStorage.getItem(VIEW_AS_KEY) || localStorage.getItem(TOKEN_KEY) || "",
   set: (t) => localStorage.setItem(TOKEN_KEY, t),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
+  clear: () => {
+    if (sessionStorage.getItem(VIEW_AS_KEY)) sessionStorage.removeItem(VIEW_AS_KEY);
+    else localStorage.removeItem(TOKEN_KEY);
+  },
 };
+
+// The pass earned by the "I'm not a robot" check. Kept for this browser tab only.
+const SEARCH_PASS_KEY = "mededge_search_pass";
+export function setSearchPass(pass, expiresInSeconds) {
+  if (pass) sessionStorage.setItem(SEARCH_PASS_KEY, JSON.stringify({ pass, exp: Date.now() + (expiresInSeconds - 30) * 1000 }));
+}
+function currentSearchPass() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SEARCH_PASS_KEY) || "null");
+    if (saved && saved.exp > Date.now()) return saved.pass;
+  } catch { /* an unreadable value counts as no pass */ }
+  sessionStorage.removeItem(SEARCH_PASS_KEY);
+  return "";
+}
+export const hasSearchPass = () => !!currentSearchPass();
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -27,10 +48,13 @@ function errorMessage(data, status) {
 
 function authHeaders() {
   const token = tokenStore.get();
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  const pass = currentSearchPass();
+  if (pass) headers["X-Search-Pass"] = pass;
+  return headers;
 }
 
-async function request(method, path, { params, body, form } = {}) {
+async function request(method, path, { params, body, form, retried } = {}) {
   const url = new URL(BASE + path, window.location.origin);
   Object.entries(params || {}).forEach(([key, value]) => {
     if (Array.isArray(value)) value.forEach((v) => url.searchParams.append(key, v));
@@ -45,6 +69,10 @@ async function request(method, path, { params, body, form } = {}) {
   }
   const res = await fetch(url, { method, headers, body: payload });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 428 && !retried) {  // the server wants the "I'm not a robot" check first: show it, then try again once
+    const { ensureSearchCheck } = await import("./search-check.js");
+    if (await ensureSearchCheck({ quiet: true })) return request(method, path, { params, body, form, retried: true });
+  }
   if (!res.ok) throw new ApiError(errorMessage(data, res.status), res.status);
   return data;
 }
@@ -71,6 +99,12 @@ export const publicApi = {
   proQuote: (items) => post("/pro/quote", { items }),
   pinRoute: (pin) => get("/pin-route", { pin }),
   requestSample: (body) => post("/sample-requisitions", body),
+  searchCheckConfig: () => get("/search-check/config"),
+  searchCheckChallenge: () => post("/search-check/challenge"),
+  searchCheckVerify: (body) => post("/search-check/verify", body),
+  productContacts: (id, pin) => get(`/products/${id}/contacts`, { pin }),
+  contactRep: (id, body) => post(`/products/${id}/contact-rep`, body),
+  requestDistributor: (id, body) => post(`/products/${id}/request-distributor`, body),
   plans: () => get("/subscription/plans"),
   brands: () => get("/brands"),
   reviews: () => get("/reviews"),
@@ -91,6 +125,7 @@ export const authApi = {
   config: () => get("/auth/config"),
   google: (credential) => post("/auth/google", { credential }),
   googleRegister: (form) => request("POST", "/auth/google/register", { form }),
+  register: (form) => request("POST", "/auth/register", { form }), // trial servers only (BUYER_PASSWORD_LOGIN=1)
   me: () => get("/auth/me"),
   reuploadKyc: (form) => request("POST", "/auth/kyc-documents", { form }),
   myLedger: () => get("/my-ledger"),
@@ -145,6 +180,62 @@ export const adminApi = {
   setDistributorLogin: (id, body) => request("PUT", `/admin/distributors/${id}/login`, { body }),
   overdueLeads: () => get("/admin/reports/overdue"),
   sendReminder: (orderId) => post(`/admin/orders/${orderId}/reminder`),
+  sendRepReminder: (leadId) => post(`/admin/rep-leads/${leadId}/reminder`),
   weeklyReport: (weeksAgo) => get("/admin/reports/weekly", { weeks_ago: weeksAgo }),
   assignDistributor: (orderId, distributor_id) => post(`/admin/orders/${orderId}/assign-distributor`, { distributor_id }),
+  // Accounts hub: companies, representatives, audit log
+  companies: (params) => get("/admin/companies", params),
+  unlinkedProducts: () => get("/admin/companies/unlinked"),
+  relinkProducts: () => post("/admin/companies/relink"),
+  createCompany: (body) => post("/admin/companies", body),
+  updateCompany: (id, body) => request("PUT", `/admin/companies/${id}`, { body }),
+  setCompanyStatus: (id, status) => post(`/admin/companies/${id}/status`, { status }),
+  setCompanyFeatures: (id, features) => request("PUT", `/admin/companies/${id}/features`, { body: { features } }),
+  setCompanyLogin: (id, body) => request("PUT", `/admin/companies/${id}/login`, { body }),
+  deleteCompany: (id) => request("DELETE", `/admin/companies/${id}`),
+  uploadCompaniesCsv: (file) => { const form = new FormData(); form.append("file", file); return request("POST", "/admin/companies/csv-upload", { form }); },
+  reps: (params) => get("/admin/reps", params),
+  createRep: (body) => post("/admin/reps", body),
+  updateRep: (id, body) => request("PUT", `/admin/reps/${id}`, { body }),
+  setRepStatus: (id, status) => post(`/admin/reps/${id}/status`, { status }),
+  setRepFeatures: (id, features) => request("PUT", `/admin/reps/${id}/features`, { body: { features } }),
+  setRepLogin: (id, body) => request("PUT", `/admin/reps/${id}/login`, { body }),
+  deleteRep: (id) => request("DELETE", `/admin/reps/${id}`),
+  uploadRepsCsv: (file) => { const form = new FormData(); form.append("file", file); return request("POST", "/admin/reps/csv-upload", { form }); },
+  auditLog: (params) => get("/admin/audit-log", params),
+  reviewProducts: (params) => get("/admin/review/products", params),
+  reviewProduct: (id, body) => post(`/admin/review/products/${id}`, body),
+  viewAs: (body) => post("/admin/view-as", body),
+  authorisations: (params) => get("/admin/authorisations", params),
+  createAuthorisation: (body) => post("/admin/authorisations", body),
+  updateAuthorisation: (id, body) => request("PUT", `/admin/authorisations/${id}`, { body }),
+  deleteAuthorisation: (id) => request("DELETE", `/admin/authorisations/${id}`),
+  repLeads: (params) => get("/admin/rep-leads", params),
+};
+
+export const repApi = {
+  me: () => get("/rep/me"),
+  leads: (params) => get("/rep/leads", params),
+  updateLead: (id, body) => post(`/rep/leads/${id}/status`, body),
+};
+
+export const companyApi = {
+  me: () => get("/company/me"),
+  dashboard: () => get("/company/dashboard"),
+  accessLog: () => get("/company/access-log"),
+  enquiries: (params) => get("/company/enquiries", params),
+  authorisations: () => get("/company/authorisations"),
+  products: (params) => get("/company/products", params),
+  createProduct: (body) => post("/company/products", body),
+  updateProduct: (id, body) => request("PUT", `/company/products/${id}`, { body }),
+  deleteProduct: (id) => request("DELETE", `/company/products/${id}`),
+  media: () => get("/company/media"),
+  uploadMedia: (file) => { const form = new FormData(); form.append("file", file); return request("POST", "/company/media", { form }); },
+  deleteMedia: (id) => request("DELETE", `/company/media/${id}`),
+  reps: () => get("/company/reps"),
+  createRep: (body) => post("/company/reps", body),
+  updateRep: (id, body) => request("PUT", `/company/reps/${id}`, { body }),
+  setRepStatus: (id, status) => post(`/company/reps/${id}/status`, { status }),
+  setRepLogin: (id, body) => request("PUT", `/company/reps/${id}/login`, { body }),
+  deleteRep: (id) => request("DELETE", `/company/reps/${id}`),
 };

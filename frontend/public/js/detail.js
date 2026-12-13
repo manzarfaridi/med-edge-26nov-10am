@@ -1,5 +1,7 @@
 // Product detail page: /product-detail?id=<product_id>
 // Pro users get the full learning page; everyone else sees a locked preview + Pro benefits popup.
+import { availabilityBadge } from "./availability.js";
+import { briefListHTML } from "./brief.js";
 import { publicApi } from "./api.js";
 import { cart } from "./cart.js";
 import { openOrderModal } from "./order.js";
@@ -64,10 +66,11 @@ function headerInfo(p, pro) {
     <div class="detail-company">
       <strong data-testid="detail-company">${esc(p.company_name)}</strong>
       ${p.is_company_authenticated ? `<span class="badge badge-verified shield" data-testid="detail-authentic-badge">&#128737; ${pro ? "Company Authenticated &amp; Approved" : "Company Authenticated"}</span>` : ""}
+      ${availabilityBadge(p.availability, "lg")}
     </div>
     <h1 data-testid="detail-product-name">${esc(p.product_name)}</h1>
     <div class="pb-badges"><span class="badge">${esc(p.main_category)}</span><span class="badge badge-teal">${esc(p.sub_category)}</span></div>
-    <p class="detail-brief">${esc(p.brief_info)}</p>`;
+    <div class="detail-brief">${briefListHTML(p.brief_info)}</div>`;
 }
 
 function orderBox(p, buttonLabel) {
@@ -182,6 +185,83 @@ function sampleForm(p) {
     </section>`;
 }
 
+function repCard(r) {
+  const photo = safeUrl(r.photo_url);
+  const initial = esc((r.name || "?").trim().charAt(0).toUpperCase());
+  return `<div style="display:flex;gap:12px;align-items:center;margin:12px 0" data-testid="contact-rep-card">
+    ${photo ? `<img src="${esc(photo)}" alt="${esc(r.name)}" width="56" height="56" loading="lazy" style="border-radius:50%;object-fit:cover" onerror="this.style.display='none'" />` : `<span class="mgr-photo mgr-initial">${initial}</span>`}
+    <div><strong data-testid="contact-rep-name">${esc(r.name)}</strong><br /><span class="cat-count">${esc(r.designation)}${r.region ? ` · ${esc(r.region)}` : ""}</span></div></div>`;
+}
+
+function contactSection(p) {
+  return `
+    <section class="panel" data-testid="company-contact-section">
+      <h2>Talk to ${esc(p.company_name)}</h2>
+      <p class="cat-count">Enter your delivery PIN code to find ${esc(p.company_name)}&rsquo;s representative and authorised distributor for your area.</p>
+      <form id="contact-form" class="form-grid" novalidate>
+        <label class="field"><span>Delivery PIN code *</span><input name="pin" inputmode="numeric" maxlength="6" data-testid="contact-pin-input" /></label>
+        <label class="field"><span>City</span><input name="city" maxlength="60" data-testid="contact-city-input" /></label>
+        <p class="form-error field-full" id="contact-error" hidden></p>
+        <div class="field-full"><button type="submit" class="btn btn-navy" data-testid="contact-find-btn">Find my representative</button></div>
+      </form>
+      <div id="contact-result" data-testid="contact-result"></div>
+    </section>`;
+}
+
+function openWhatsApp(number, text, resultEl) {
+  const url = `https://wa.me/${waNumber(number)}?text=${encodeURIComponent(text)}`;
+  if (!waNumber(number)) return;
+  const win = window.open(url, "_blank", "noopener");
+  if (!win) resultEl.insertAdjacentHTML("beforeend", `<p><a class="btn btn-whatsapp btn-sm" href="${esc(url)}" target="_blank" rel="noopener">Open WhatsApp</a></p>`);
+}
+
+function bindContact(p) {
+  const form = document.getElementById("contact-form");
+  const result = document.getElementById("contact-result");
+  const errEl = document.getElementById("contact-error");
+  const u = session.user() || {};
+  const showErr = (m) => { errEl.textContent = m; errEl.hidden = !m; };
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form).entries());
+    const pin = String(data.pin).trim();
+    const city = String(data.city || "").trim();
+    result.innerHTML = "";
+    if (!/^[1-9][0-9]{5}$/.test(pin)) return showErr("Please enter a valid 6-digit PIN code.");
+    showErr("");
+    let c;
+    try { c = await publicApi.productContacts(p.id, pin); } catch (err) { return showErr(err.message); }
+    if (!c.company) { result.innerHTML = '<p class="cat-count">This company has not joined the contact service yet.</p>'; return; }
+    result.innerHTML = `
+      ${c.rep ? `${repCard(c.rep)}<label class="field"><span>Message (optional)</span><input id="contact-msg" maxlength="300" data-testid="contact-message-input" /></label>
+        <p><button type="button" class="btn btn-whatsapp" id="contact-rep-btn" data-testid="contact-rep-btn">Contact rep</button></p>`
+        : '<p class="cat-count" data-testid="contact-no-rep">No representative covers this PIN code yet.</p>'}
+      ${c.distributor ? `<div style="margin-top:12px;padding-top:12px;border-top:1px solid #E1E7EB" data-testid="contact-distributor"><strong>${esc(c.distributor.name)}</strong> is ${esc(c.company)}&rsquo;s authorised distributor for your area.
+        <label class="field"><span>Quantity</span><input type="number" id="dist-qty" min="1" max="1000" value="1" data-testid="contact-qty-input" /></label>
+        <p><button type="button" class="btn btn-teal" id="request-dist-btn" data-testid="request-distributor-btn">Request via distributor</button></p></div>`
+        : '<p class="cat-count" data-testid="contact-no-distributor">No authorised distributor for this PIN code yet.</p>'}`;
+    document.getElementById("contact-rep-btn")?.addEventListener("click", async (ev) => {
+      ev.target.disabled = true;
+      try {
+        const r = await publicApi.contactRep(p.id, { pin, city, message: document.getElementById("contact-msg").value.trim() });
+        toast(`Your enquiry is saved (ref ${r.reference}).`);
+        openWhatsApp(r.rep.whatsapp || r.rep.phone, `Hello ${r.rep.name}, I am ${u.full_name || ""}${u.clinic_or_firm_name ? ` from ${u.clinic_or_firm_name}` : ""}. I want to know about ${r.product_name} (${r.company}). PIN ${pin}. Ref ${r.reference}.`, result);
+      } catch (err) { toast(err.message, true); }
+      ev.target.disabled = false;
+    });
+    document.getElementById("request-dist-btn")?.addEventListener("click", async (ev) => {
+      ev.target.disabled = true;
+      try {
+        const quantity = clampQty(document.getElementById("dist-qty").value);
+        const r = await publicApi.requestDistributor(p.id, { pin, city, quantity });
+        toast(`Your request is saved (ref ${r.order_reference_no}).`);
+        openWhatsApp(r.distributor.whatsapp_number, `Hello ${r.distributor.name}, I am ${u.full_name || ""}${u.clinic_or_firm_name ? ` from ${u.clinic_or_firm_name}` : ""}. I need ${p.product_name} (${r.company}) x ${quantity}. PIN ${pin}. Ref ${r.order_reference_no}.`, result);
+      } catch (err) { toast(err.message, true); }
+      ev.target.disabled = false;
+    });
+  });
+}
+
 function renderPro(p) {
   const images = [p.image_url_1, p.image_url_2, p.image_url_3, p.image_url_4].map(safeUrl).filter(Boolean);
   root().innerHTML = `
@@ -198,12 +278,14 @@ function renderPro(p) {
       </div>
       <div>
         ${sutureCard(p)}
+        ${contactSection(p)}
         ${sampleForm(p)}
         ${managerCard(p.regional_manager)}
       </div>
     </div>`;
   bindMediaTabs();
   bindCompare(p);
+  bindContact(p);
   bindSample(p);
 }
 
@@ -219,6 +301,7 @@ function compareTable(rows) {
   return `<div class="compare-wrap"><table class="compare-table compare-side" data-testid="compare-result-table">
     <thead><tr><th></th>${rows.map((r, i) => `<th>${i === 0 ? '<span class="badge badge-teal">This product</span><br/>' : ""}${esc(r.product_name)}</th>`).join("")}</tr></thead>
     <tbody>
+      ${field("Availability", (r) => availabilityBadge(r.availability))}
       ${field("Company", (r) => `${esc(r.company_name)} ${r.is_company_authenticated ? '<span class="badge badge-verified">&#10003; Verified</span>' : ""}`)}
       ${field("MRP", (r) => formatINR(r.mrp_price))}
       ${field("Supply Price + Tax", (r) => `${formatINR(r.supply_price)} + ${r.tax_percentage}% = <strong>${formatINR(r.net_landing_price)}</strong>`)}

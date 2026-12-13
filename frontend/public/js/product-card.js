@@ -1,6 +1,8 @@
 // Product box markup (grid/list card + compact mobile strip card) and their
 // checkbox / quantity behaviour. Any element with data-product-id is kept in
 // sync with the order selection, so the same product shown twice stays consistent.
+import { availabilityBadge } from "./availability.js";
+import { briefListHTML } from "./brief.js";
 import { cart } from "./cart.js";
 import { clampQty, esc, formatINR, imgSrc } from "./utils.js";
 
@@ -50,7 +52,8 @@ export function productCardHTML(p, index = 0) {
           <span class="badge badge-teal">${esc(p.sub_category)}</span>
         </div>
         <h3 class="pb-name" data-testid="product-name-${id}"><a href="${detailUrl(p.id)}">${esc(p.product_name)}</a></h3>
-        <p class="pb-brief">${esc(p.brief_info)}</p>
+        <div class="pb-brief">${briefListHTML(p.brief_info, { max: window.matchMedia("(max-width: 400px)").matches ? 2 : 3 })}</div>
+        <div class="pb-avail">${availabilityBadge(p.availability)}</div>
         <div class="pb-price"><strong>${formatINR(p.mrp_price)}</strong><span>MRP</span></div>
       </div>
       <div class="pb-side pb-actions">

@@ -19,7 +19,7 @@ button.back-link { font-family: inherit; line-height: 1; cursor: pointer; }
 .faq-item[open] summary::after { content: "\2212"; }
 .faq-item p { margin: 0 0 16px; color: var(--text-2); }
 
-.brand-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.brand-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .brand-card { display: flex; flex-direction: column; gap: 14px; padding: 22px; background: #fff; border: 1px solid var(--border); border-radius: 16px; transition: box-shadow .2s, transform .2s; animation: rise .35s ease both; }
 .brand-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
 .brand-logo { width: 64px; height: 64px; border-radius: 14px; display: grid; place-items: center; background: var(--navy); color: #fff; font-weight: 700; font-size: 22px; overflow: hidden; }
@@ -88,3 +88,77 @@ body.has-order-bar .support-widget { bottom: 96px; }
 .mgr-name { font-size: 17px; color: var(--navy); }
 .mgr-role { font-size: 13px; color: var(--text-2); }
 .mgr-line { font-size: 14px; word-break: break-word; }
+
+/* ---- Very small phones: the help button is just a round icon so it does not cover page content ---- */
+@media (max-width: 400px) {
+  .support-fab { width: 44px; padding: 0; justify-content: center; }
+  .support-fab-text { display: none; }
+}
+
+
+/* ============ Corrections batch: availability sign, sales point, search check, help buttons ============ */
+
+/* Availability sign */
+.avail { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px 0 8px; border-radius: 999px; border: 1px solid transparent; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.avail svg { width: 15px; height: 15px; flex: none; }
+.avail-available { background: #E7F6EE; color: #17623A; border-color: #BFE5CF; }
+.avail-on_order { background: #FFF4DB; color: #8A5A00; border-color: #F3D993; }
+.avail-not_available { background: #FDEAEA; color: #9B2323; border-color: #F2BDBD; }
+.avail-lg { height: 32px; padding: 0 14px 0 10px; font-size: 13px; }
+.avail-lg svg { width: 17px; height: 17px; }
+.pb-avail { margin: 2px 0 8px; }
+.avail-select { height: 34px; border-radius: 8px; border: 1px solid var(--border); padding: 0 8px; font-size: 13px; font-weight: 600; background: #fff; max-width: 100%; }
+.avail-select.avail-available { color: #17623A; border-color: #BFE5CF; }
+.avail-select.avail-on_order { color: #8A5A00; border-color: #F3D993; }
+.avail-select.avail-not_available { color: #9B2323; border-color: #F2BDBD; }
+
+/* Help buttons: the dropdown lists (Companies, Categories) hide them while open */
+body.menu-open .support-widget { z-index: 0; opacity: 0; visibility: hidden; pointer-events: none; }
+.support-fab-alt { background: var(--navy); border: 1.5px solid rgba(255,255,255,.75); }
+.support-fab-alt:hover { background: #17415f; }
+.support-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+/* Find Sales Point window and Contact page map */
+.sales-panel, .sc-panel { max-width: 560px; }
+.sc-panel { max-width: 440px; }
+.sales-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px 0; }
+.sales-head h2 { margin: 2px 0 0; font-size: 20px; line-height: 1.25; }
+.sales-body { padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.sp-figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.sp-svg, .sp-image { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--border); }
+.sp-address { margin: 0; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.sp-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.sp-embed { position: relative; aspect-ratio: 16 / 10; min-height: 220px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); }
+.sp-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.contact-map { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+.contact-map h2 { margin: 0; }
+
+/* "I'm not a robot" window */
+.sc-box { display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--border-strong, #C9D3D9); border-radius: 12px; background: var(--subtle, #F3F6F8); cursor: pointer; font-weight: 600; }
+.sc-box input { width: 26px; height: 26px; accent-color: var(--teal-600, #13938B); flex: none; }
+.sc-box span { flex: 1; }
+
+/* ---- Brands page: same breakpoints as the rest of the site (3 columns, 2 on tablets, 1 on phones) ---- */
+.brand-card, .brand-body { min-width: 0; }
+.brand-body h2, .brand-body p { overflow-wrap: anywhere; }
+@media (max-width: 900px) { .brand-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .brand-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; } .brand-card { padding: 18px; } }
+
+/* The availability sign shrinks on narrow cards instead of running past the card edge */
+.avail { max-width: 100%; min-width: 0; }
+.avail-text { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 400px) { .avail { padding: 0 9px 0 7px; font-size: 11.5px; } }
+
+/* Brief info: one highlighted bullet point per line */
+.brief-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.brief-list li { position: relative; padding-left: 16px; overflow-wrap: anywhere; }
+.brief-list li::before { content: ""; position: absolute; left: 2px; top: .68em; width: 6px; height: 6px; border-radius: 50%; background: var(--teal-600, #13938B); }
+.brief-line { background: #DDF3F0; color: #0F2A3D; padding: 1px 6px; border-radius: 4px; line-height: 1.6; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.brief-more { font-size: 12px; font-weight: 700; color: var(--teal-700, #0E7A73); }
+.brief-more::before { display: none; }
+.detail-brief .brief-list { gap: 8px; }
+.detail-brief .brief-line { padding: 2px 8px; border-radius: 5px; }
+
+/* Brands page: the "View Brand Products" link uses the plain Back-button look */
+a.back-link { text-decoration: none; }
+.brand-card > .back-link { align-self: flex-start; }

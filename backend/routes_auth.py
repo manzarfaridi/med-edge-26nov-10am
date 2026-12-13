@@ -10,6 +10,7 @@ from database import db
 from config import BUYER_PASSWORD_LOGIN, GOOGLE_CLIENT_ID
 from google_auth import verify_google_credential
 from models import GoogleIn, LoginIn, User
+from permissions import STAFF_ROLES
 from ratelimit import client_ip, rate_limit
 from storage import load_file, read_kyc_upload, save_kyc_file
 
@@ -47,8 +48,10 @@ async def _create_buyer(full_name: str, firm: str, email: str, phone: str, files
 
 @router.get("/auth/config")
 async def auth_config():
-    """Public: the Google client id the browser needs to show the Google button (empty = not set up)."""
-    return {"google_client_id": GOOGLE_CLIENT_ID}
+    """Public: the Google client id the browser needs to show the Google button (empty = not set up).
+    `password_login` is true only on a trial/staging server started with BUYER_PASSWORD_LOGIN=1: the sign-in window
+    then also offers a test email + password login (Google sign-in cannot work on a phone opening a local IP address)."""
+    return {"google_client_id": GOOGLE_CLIENT_ID, "password_login": BUYER_PASSWORD_LOGIN}
 
 
 @router.post("/auth/google", dependencies=[Depends(rate_limit("google-login", 30, 600))])
@@ -61,6 +64,8 @@ async def google_login(body: GoogleIn):
     if ident["sub"] and doc.get("google_sub") != ident["sub"]:
         await db.users.update_one({"_id": doc["_id"]}, {"$set": {"google_sub": ident["sub"]}})
     user = User.from_mongo(doc)
+    if user.status != "active":
+        raise HTTPException(status_code=403, detail="This account is suspended. Please contact Med-Edge.")
     return {"token": create_token(user.id), "user": user_out(user)}
 
 
@@ -115,7 +120,9 @@ async def login(body: LoginIn, request: Request):
         record_failure(email, ip)
         raise HTTPException(status_code=401, detail="Incorrect email or password")
     user = User.from_mongo(doc)
-    if user.role not in ("admin", "distributor") and not BUYER_PASSWORD_LOGIN:
+    if user.status != "active":
+        raise HTTPException(status_code=403, detail="This account is suspended. Please contact Med-Edge.")
+    if user.role not in STAFF_ROLES and not BUYER_PASSWORD_LOGIN:
         raise HTTPException(status_code=403, detail="Buyers sign in with Google. Please use 'Continue with Google'.")
     clear_failures(email, ip)
     return {"token": create_token(user.id), "user": user_out(user)}

@@ -12,6 +12,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from catalog import available_plans, get_settings
 from config import JWT_EXPIRE_HOURS, JWT_SECRET
+from view_as import view_as_claims
 from database import db
 from models import User
 
@@ -39,6 +40,24 @@ def verify_password(password: str, hashed: str) -> bool:
 def create_token(user_id: str) -> str:
     exp = datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRE_HOURS)
     return jwt.encode({"sub": user_id, "type": "access", "exp": exp}, JWT_SECRET, algorithm="HS256")
+
+
+def create_view_as_token(user_id: str, admin_id: str, company_id: str) -> tuple[str, str]:
+    """A 30-minute login token for `user_id` that the server treats as READ-ONLY (see view_as.py). Returns (token, session id)."""
+    import uuid
+    jti = uuid.uuid4().hex
+    claims = view_as_claims(user_id, admin_id, company_id, jti, datetime.now(timezone.utc))
+    return jwt.encode(claims, JWT_SECRET, algorithm="HS256"), jti
+
+
+def token_claims(authorization: Optional[str]) -> dict:
+    """The verified claims of a Bearer token, or {} for anything missing, expired or forged."""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        return {}
+    try:
+        return jwt.decode(authorization[7:].strip(), JWT_SECRET, algorithms=["HS256"])
+    except jwt.PyJWTError:
+        return {}
 
 
 def _recent(key: str, now: float) -> list[float]:
@@ -100,8 +119,8 @@ def user_out(user: User) -> dict:
     return data
 
 
-async def get_optional_user(creds: HTTPAuthorizationCredentials = Depends(bearer)) -> Optional[User]:
-    """Current user from the Bearer token, re-read from the DB every request (or None)."""
+async def _user_from_token(creds: Optional[HTTPAuthorizationCredentials]) -> Optional[User]:
+    """The user behind a Bearer token, re-read from the DB every request (suspended users included)."""
     if not creds:
         return None
     try:
@@ -115,9 +134,18 @@ async def get_optional_user(creds: HTTPAuthorizationCredentials = Depends(bearer
     return User.from_mongo(doc) if doc else None
 
 
-async def get_current_user(user: Optional[User] = Depends(get_optional_user)) -> User:
+async def get_optional_user(creds: HTTPAuthorizationCredentials = Depends(bearer)) -> Optional[User]:
+    """Current user, or None. A suspended account counts as logged out on public pages."""
+    user = await _user_from_token(creds)
+    return user if user and user.status == "active" else None
+
+
+async def get_current_user(creds: HTTPAuthorizationCredentials = Depends(bearer)) -> User:
+    user = await _user_from_token(creds)
     if not user:
         raise HTTPException(status_code=401, detail="Please log in to continue")
+    if user.status != "active":
+        raise HTTPException(status_code=403, detail="This account is suspended. Please contact Med-Edge.")
     return user
 
 

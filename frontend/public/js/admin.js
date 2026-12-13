@@ -1,6 +1,8 @@
 // Admin panel (/admin) — only accounts with role 'admin'. Not linked anywhere publicly.
 // Tabs: Products, Add Product, CSV, Orders & Ledgers, KYC, Samples, Scheme, Site Settings.
 import { adminApi, authApi, fileBlobUrl, publicApi } from "./api.js";
+import { renderAccountsTab } from "./admin-accounts.js";
+import { AVAILABILITY_OPTIONS } from "./availability.js";
 import { bindPrint, ledgerHTML } from "./ledger-view.js";
 import { formatDate, session } from "./session.js";
 import { debounce, esc, formatINR, imgSrc, toast, userChip } from "./utils.js";
@@ -23,6 +25,7 @@ const PRODUCT_FIELDS = [
   { name: "main_category", label: "Main Category *", required: true, list: "dl-mains" },
   { name: "sub_category", label: "Sub-category *", required: true, list: "dl-subs" },
   { name: "is_company_authenticated", label: "Company authenticated product", type: "checkbox" },
+  { name: "availability", label: "Availability (shown to buyers)", type: "select", options: AVAILABILITY_OPTIONS },
   { section: "Pricing (supply price is shown only to Pro members)" },
   { name: "mrp_price", label: "MRP Price (₹)", type: "number" },
   { name: "supply_price", label: "Supply Price (₹)", type: "number" },
@@ -33,7 +36,7 @@ const PRODUCT_FIELDS = [
   { name: "image_url_3", label: "Image URL 3" },
   { name: "image_url_4", label: "Image URL 4" },
   { section: "Content" },
-  { name: "brief_info", label: "Brief Info (2-3 lines, visible to all)", type: "textarea", full: true },
+  { name: "brief_info", label: "Brief Info (one point per line, visible to all; shown as highlighted bullet points)", type: "textarea", full: true },
   { name: "full_specifications", label: "Full Specifications (one 'Key: Value' per line)", type: "textarea", full: true },
   { name: "suture_profile_details", label: "Suture Profile (e.g. Needle type: ..., Absorption: ...)", type: "textarea" },
   { name: "comparison_specs_json", label: 'Comparison Specs JSON (e.g. [{"parameter":"Absorption","this_product":"56-70 days","alternative":"90 days"}])', type: "textarea", full: true },
@@ -97,6 +100,7 @@ const TABS = [
   { id: "form", label: "Add Product" },
   { id: "csv", label: "CSV Bulk Upload" },
   { id: "orders", label: "Order Approval & Ledgers" },
+  { id: "accounts", label: "Accounts" },
   { id: "distributors", label: "Distributors & Territories" },
   { id: "reports", label: "Lead Reports" },
   { id: "kyc", label: "KYC Verification" },
@@ -133,6 +137,7 @@ function renderDashboard() {
 
 const RENDERERS = {
   products: () => renderProductsTab(), form: (p) => renderFormTab(p), csv: () => renderCsvTab(),
+  accounts: () => renderAccountsTab({ content, guarded, stale, getSeq: () => tabSeq, openTab: (id) => showTab(id) }),
   orders: () => renderOrdersTab(), distributors: () => renderDistributorsTab(), reports: () => renderReportsTab(), kyc: () => renderKycTab(), samples: () => renderSamplesTab(),
   scheme: () => renderSchemeTab(), settings: () => renderSettingsTab(),
   brands: () => renderBrandsTab(), managers: () => renderManagersTab(), reviews: () => renderReviewsTab(), inquiries: () => renderInquiriesTab(),
@@ -362,12 +367,36 @@ function reminderMessage(o) {
   ].join("\n");
 }
 
+function repReminderMessage(l) {
+  return [
+    "*Reminder from Med-Edge*", "",
+    `Enquiry *${l.reference}* from ${l.buyer_name} (${l.clinic_or_firm_name}, ${l.city}, PIN ${l.delivery_pin_code}) about ${l.product_name} has been waiting ${Math.floor(l.hours_waiting)} hours for your response.`, "",
+    `Please open your Med-Edge representative panel (${window.location.origin}/rep) and update the status: Contacted, Quoted, Won or Lost.`,
+    "Thank you.",
+  ].join("\n");
+}
+
 const numCell = (v, suffix = "") => (v === null || v === undefined ? "—" : `${v}${suffix}`);
 
 function weeklyRowHTML(r, strong = false) {
   const tag = strong ? "strong" : "span";
   return `<tr><td><${tag}>${esc(r.name)}</${tag}></td><td>${r.received}</td><td>${r.responded}</td><td>${numCell(r.response_rate, "%")}</td><td>${numCell(r.avg_response_hours, " h")}</td>
     <td>${r.overdue ? `<span class="status-chip status-lost">${r.overdue}</span>` : "0"}</td><td>${r.contacted}</td><td>${r.quoted}</td><td>${r.won}</td><td>${r.lost}</td><td>${r.reminders}</td></tr>`;
+}
+
+function repWeeklyRowHTML(r, strong = false) {
+  const tag = strong ? "strong" : "span";
+  return `<tr><td><${tag}>${esc(r.name)}</${tag}>${r.company ? `<br/><span class="cat-count">${esc(r.company)}</span>` : ""}</td><td>${r.received}</td><td>${r.responded}</td><td>${numCell(r.response_rate, "%")}</td><td>${numCell(r.avg_response_hours, " h")}</td>
+    <td>${r.overdue ? `<span class="status-chip status-lost">${r.overdue}</span>` : "0"}</td><td>${r.contacted}</td><td>${r.quoted}</td><td>${r.won}</td><td>${r.lost}</td><td>${r.reminders}</td></tr>`;
+}
+
+function repWeeklyHTML(reps) {
+  if (!reps) return "";
+  return `
+    <h3 style="margin:24px 0 6px">Representatives (buyers who pressed Contact rep)</h3>
+    <div class="admin-table-wrap"><table class="admin-table" style="min-width:760px" data-testid="weekly-rep-report-table">
+      <thead><tr><th>Representative</th><th>Enquiries</th><th>Responded</th><th>Response rate</th><th>Avg response</th><th>Overdue</th><th>Contacted</th><th>Quoted</th><th>Won</th><th>Lost</th><th>Reminders</th></tr></thead>
+      <tbody>${repWeeklyRowHTML(reps.totals, true)}${reps.rows.map((r) => repWeeklyRowHTML(r)).join("")}</tbody></table></div>`;
 }
 
 function weeklyHTML(rep) {
@@ -377,7 +406,7 @@ function weeklyHTML(rep) {
       ${rep.unassigned_enquiries ? `<br/><strong>${rep.unassigned_enquiries}</strong> enquiries this week had no distributor for their PIN.` : ""}</p>
     <div class="admin-table-wrap"><table class="admin-table" style="min-width:760px" data-testid="weekly-report-table">
       <thead><tr><th>Distributor</th><th>Leads</th><th>Responded</th><th>Response rate</th><th>Avg response</th><th>Overdue</th><th>Contacted</th><th>Quoted</th><th>Won</th><th>Lost</th><th>Reminders</th></tr></thead>
-      <tbody>${weeklyRowHTML(t, true)}${rep.rows.map((r) => weeklyRowHTML(r)).join("")}</tbody></table></div>`;
+      <tbody>${weeklyRowHTML(t, true)}${rep.rows.map((r) => weeklyRowHTML(r)).join("")}</tbody></table></div>${repWeeklyHTML(rep.reps)}`;
 }
 
 function weeklyShareText(rep) {
@@ -386,13 +415,23 @@ function weeklyShareText(rep) {
     `Leads: ${t.received} | Responded: ${t.responded} (${numCell(t.response_rate, "%")}) | Avg response: ${numCell(t.avg_response_hours, " h")}`,
     `Overdue now: ${t.overdue} | Won: ${t.won} | Lost: ${t.lost}${rep.unassigned_enquiries ? ` | No distributor: ${rep.unassigned_enquiries}` : ""}`, ""];
   rep.rows.forEach((r) => lines.push(`*${r.name}*: ${r.received} leads, ${r.responded} responded (${numCell(r.response_rate, "%")}), avg ${numCell(r.avg_response_hours, " h")}, overdue ${r.overdue}, won ${r.won}`));
+  const reps = rep.reps;
+  if (reps && reps.totals.received) {
+    lines.push("", `*Representatives*: ${reps.totals.received} enquiries | Responded: ${reps.totals.responded} (${numCell(reps.totals.response_rate, "%")}) | Avg response: ${numCell(reps.totals.avg_response_hours, " h")} | Overdue now: ${reps.totals.overdue}`);
+    reps.rows.filter((r) => r.received).forEach((r) => lines.push(`*${r.name}* (${r.company}): ${r.received} enquiries, ${r.responded} responded, overdue ${r.overdue}, won ${r.won}`));
+  }
   return lines.join("\n");
 }
 
 function weeklyCsv(rep) {
   const head = ["Distributor", "Leads", "Responded", "Response rate %", "Avg response hours", "Overdue now", "Contacted", "Quoted", "Won", "Lost", "Reminders sent"];
   const body = [rep.totals, ...rep.rows].map((r) => [r.name, r.received, r.responded, r.response_rate ?? "", r.avg_response_hours ?? "", r.overdue, r.contacted, r.quoted, r.won, r.lost, r.reminders]);
-  return [head, ...body].map((row) => row.map(csvCell).join(",")).join("\n");
+  const blocks = [[head, ...body]];
+  if (rep.reps) {
+    const repHead = ["Representative", "Company", "Enquiries", "Responded", "Response rate %", "Avg response hours", "Overdue now", "Contacted", "Quoted", "Won", "Lost", "Reminders sent"];
+    blocks.push([repHead, ...[rep.reps.totals, ...rep.reps.rows].map((r) => [r.name, r.company, r.received, r.responded, r.response_rate ?? "", r.avg_response_hours ?? "", r.overdue, r.contacted, r.quoted, r.won, r.lost, r.reminders])]);
+  }
+  return blocks.map((rows) => rows.map((row) => row.map(csvCell).join(",")).join("\n")).join("\n\n");
 }
 
 function saveBlob(blobUrl, filename) {
@@ -408,8 +447,31 @@ function saveBlob(blobUrl, filename) {
 async function loadOverdue(seq) {
   const data = await guarded(() => adminApi.overdueLeads());
   if (!data || stale(seq) || !$("overdue-rows")) return;
-  $("overdue-title").textContent = `Overdue leads (${data.count})`;
-  $("overdue-sub").textContent = `Leads where the distributor has not responded within ${data.deadline_hours} hours (change this in Site Settings).`;
+  $("overdue-title").textContent = `Overdue distributor leads (${data.count})`;
+  $("overdue-sub").textContent = `Leads where the distributor or representative has not responded within ${data.deadline_hours} hours (change this in Site Settings).`;
+  $("overdue-rep-title").textContent = `Overdue representative enquiries (${data.rep_count})`;
+  $("overdue-rep-rows").innerHTML = data.rep_items.length ? data.rep_items.map((l) => `
+    <tr data-lead="${esc(l.id)}" data-testid="overdue-rep-row-${esc(l.reference)}">
+      <td><strong>${esc(l.reference)}</strong><br/><span class="cat-count">${dateTime(l.created_at)}</span></td>
+      <td>${esc(l.rep_name)}<br/><span class="cat-count">${esc(l.company_name)}</span></td>
+      <td>${esc(l.buyer_name)}<br/><span class="cat-count">${esc(l.clinic_or_firm_name)} · ${esc(l.city)} · PIN ${esc(l.delivery_pin_code)}</span></td>
+      <td><span class="status-chip status-lost">${Math.floor(l.hours_waiting)} h</span></td>
+      <td>${l.reminder_count ? `${l.reminder_count} sent<br/><span class="cat-count">last ${dateTime(l.last_reminder_at)}</span>` : '<span class="cat-count">None yet</span>'}</td>
+      <td><button type="button" class="btn btn-whatsapp btn-sm" data-remind-rep data-testid="remind-rep-${esc(l.reference)}">Send reminder on WhatsApp</button></td></tr>`).join("")
+    : '<tr><td colspan="6">Nothing overdue. Every representative enquiry has been answered or is still within the deadline.</td></tr>';
+  $("overdue-rep-rows").onclick = async (e) => {
+    const btn = e.target.closest("[data-remind-rep]");
+    if (!btn) return;
+    const lead = data.rep_items.find((l) => l.id === btn.closest("[data-lead]").dataset.lead);
+    btn.disabled = true;
+    const tab = window.open("", "_blank"); // opened first so the browser does not block it
+    const res = await guarded(() => adminApi.sendRepReminder(lead.id));
+    if (!res) { tab?.close(); btn.disabled = false; return; }
+    const url = waLink(res.rep.whatsapp || res.rep.phone, repReminderMessage(lead));
+    if (tab) tab.location.href = url; else window.open(url, "_blank");
+    toast(`Reminder #${res.lead.reminder_count} recorded for ${res.rep.name}.`);
+    loadOverdue(tabSeq);
+  };
   $("overdue-rows").innerHTML = data.items.length ? data.items.map((o) => `
     <tr data-order="${esc(o.id)}" data-testid="overdue-row-${esc(o.order_reference_no)}">
       <td><strong>${esc(o.order_reference_no)}</strong><br/><span class="cat-count">${dateTime(o.routed_at || o.created_at)}</span></td>
@@ -455,6 +517,10 @@ async function renderReportsTab() {
       <div class="admin-table-wrap"><table class="admin-table" data-testid="overdue-table">
         <thead><tr><th>Order</th><th>Distributor</th><th>Buyer</th><th>Waiting</th><th>Reminders</th><th></th></tr></thead>
         <tbody id="overdue-rows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
+      <h3 id="overdue-rep-title" style="margin:20px 0 6px">Overdue representative enquiries</h3>
+      <div class="admin-table-wrap"><table class="admin-table" data-testid="overdue-rep-table">
+        <thead><tr><th>Enquiry</th><th>Representative</th><th>Buyer</th><th>Waiting</th><th>Reminders</th><th></th></tr></thead>
+        <tbody id="overdue-rep-rows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
     </div>
     <div class="admin-panel">
       <h2>Weekly lead report</h2>
@@ -469,12 +535,13 @@ async function renderReportsTab() {
     </div>
     <div class="admin-panel">
       <h2>Export all leads (CSV)</h2>
-      <p class="sub">Every order with its distributor, status, response time and reminders. Opens in Excel. Leave the dates empty for everything.</p>
+      <p class="sub">Every order with its distributor, and every enquiry to a representative, with status, response time and reminders. Opens in Excel. Leave the dates empty for everything.</p>
       <div class="admin-toolbar">
         <label class="field" style="min-width:150px"><span>From</span><input type="date" id="export-from" max="${today}" data-testid="export-from-input" /></label>
         <label class="field" style="min-width:150px"><span>To</span><input type="date" id="export-to" max="${today}" data-testid="export-to-input" /></label>
         <select class="admin-filter" id="export-dist" data-testid="export-distributor-select"><option value="">All distributors</option>${dists.map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}</select>
         <button type="button" class="btn btn-navy btn-sm" id="export-btn" data-testid="export-leads-btn">Download leads CSV</button>
+        <button type="button" class="btn btn-navy btn-sm" id="export-rep-btn" data-testid="export-rep-leads-btn">Download representative enquiries CSV</button>
       </div>
     </div>`;
   loadOverdue(seq);
@@ -501,6 +568,18 @@ async function renderReportsTab() {
     const url = await guarded(() => fileBlobUrl(`/admin/reports/leads.csv?${q}`));
     e.currentTarget.disabled = false;
     if (url) saveBlob(url, `med-edge-leads-${today}.csv`);
+  });
+  $("export-rep-btn").addEventListener("click", async (e) => {
+    const from = $("export-from").value;
+    const to = $("export-to").value;
+    if (from && to && from > to) return toast("The From date must be before the To date.", true);
+    const q = new URLSearchParams();
+    if (from) q.set("date_from", from);
+    if (to) q.set("date_to", to);
+    e.currentTarget.disabled = true;
+    const url = await guarded(() => fileBlobUrl(`/admin/reports/rep-leads.csv?${q}`));
+    e.currentTarget.disabled = false;
+    if (url) saveBlob(url, `med-edge-rep-enquiries-${today}.csv`);
   });
 }
 
@@ -600,32 +679,45 @@ function renderProductsTab() {
         <button type="button" class="btn btn-teal" id="admin-add-btn" data-testid="admin-add-product-btn">+ Add Product</button>
       </div>
       <div class="admin-table-wrap"><table class="admin-table" data-testid="admin-products-table">
-        <thead><tr><th></th><th>Product</th><th>Company</th><th>Category</th><th>MRP</th><th>Supply</th><th>GST</th><th></th></tr></thead>
-        <tbody id="admin-rows"><tr><td colspan="8">Loading…</td></tr></tbody>
+        <thead><tr><th></th><th>Product</th><th>Company</th><th>Category</th><th>Availability</th><th>MRP</th><th>Supply</th><th>GST</th><th></th></tr></thead>
+        <tbody id="admin-rows"><tr><td colspan="9">Loading…</td></tr></tbody>
       </table></div>
       <nav class="pagination" id="admin-pagination"></nav>
     </div>`;
   $("admin-search").addEventListener("input", debounce((e) => { listState.q = e.target.value.trim(); listState.page = 1; loadRows(); }, 250));
   $("admin-add-btn").addEventListener("click", () => showTab("form"));
   $("admin-rows").addEventListener("click", onRowAction);
+  $("admin-rows").addEventListener("change", async (e) => {  // quick change of the availability sign from the list
+    const sel = e.target.closest("[data-avail]");
+    const product = sel && rowItems.find((p) => p.id === sel.dataset.avail);
+    if (!product) return;
+    sel.disabled = true;
+    const done = await guarded(() => adminApi.update(product.id, { ...product, availability: sel.value }));
+    sel.disabled = false;
+    if (done) { product.availability = sel.value; toast("Availability updated."); } else sel.value = product.availability || "available";
+  });
   loadRows();
 }
+
+let rowItems = [];
 
 async function loadRows() {
   const seq = tabSeq;
   const data = await guarded(() => adminApi.list({ q: listState.q, page: listState.page, page_size: 25 }));
   if (!data || stale(seq) || !$("admin-rows")) return;
+  rowItems = data.items;
   $("admin-rows").innerHTML = data.items.length ? data.items.map((p) => `
     <tr data-testid="admin-row-${p.id}">
       <td><img src="${esc(imgSrc(p.image_url_1))}" alt="" onerror="this.onerror=null;this.src='/images/placeholder.svg'" /></td>
       <td><strong>${esc(p.product_name)}</strong></td><td>${esc(p.company_name)}</td>
       <td>${esc(p.main_category)} › ${esc(p.sub_category)}</td>
+      <td><select class="avail-select avail-${esc(p.availability || "available")}" data-avail="${esc(p.id)}" aria-label="Availability of ${esc(p.product_name)}" data-testid="admin-availability-${esc(p.id)}">${AVAILABILITY_OPTIONS.map(([v, l]) => `<option value="${v}" ${(p.availability || "available") === v ? "selected" : ""}>${l}</option>`).join("")}</select></td>
       <td>${formatINR(p.mrp_price)}</td><td>${formatINR(p.supply_price)}</td><td>${p.tax_percentage}%</td>
       <td><div class="row-actions">
         <button type="button" class="btn btn-outline btn-sm" data-edit="${p.id}" data-testid="admin-edit-btn-${p.id}">Edit</button>
         <button type="button" class="btn btn-danger btn-sm" data-delete="${p.id}" data-name="${esc(p.product_name)}" data-testid="admin-delete-btn-${p.id}">Delete</button>
       </div></td>
-    </tr>`).join("") : '<tr><td colspan="8">No products found.</td></tr>';
+    </tr>`).join("") : '<tr><td colspan="9">No products found.</td></tr>';
   $("admin-pagination").innerHTML = pagerHTML(data, "admin");
   bindPager($("admin-pagination"), listState, loadRows);
 }
@@ -653,6 +745,10 @@ function fieldHTML(f, product) {
     return `<label class="field check-field field-full"><input type="checkbox" name="${f.name}" ${value ? "checked" : ""} data-testid="${tid}" /> ${esc(f.label)}</label>`;
   }
   const cls = `field ${f.full ? "field-full" : ""}`;
+  if (f.type === "select") {
+    const current = value || f.options[0][0];
+    return `<label class="${cls}"><span>${esc(f.label)}</span><select name="${f.name}" data-testid="${tid}">${f.options.map(([v, l]) => `<option value="${esc(v)}" ${current === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+  }
   if (f.type === "textarea") {
     return `<label class="${cls}"><span>${esc(f.label)}</span><textarea name="${f.name}" rows="${f.full ? 4 : 3}" data-testid="${tid}">${esc(value ?? "")}</textarea></label>`;
   }
@@ -720,8 +816,8 @@ function csvCell(v) {
 
 function downloadSampleCsv() {
   const samples = [
-    { product_name: "Vicryl 1 Absorbable Suture 90cm", company_name: "Ethicon", main_category: "Surgical Sutures", sub_category: "Absorbable Sutures", is_company_authenticated: "true", mrp_price: 5200, supply_price: 3900, tax_percentage: 12, image_url_1: "https://example.com/vicryl.jpg", brief_info: "Braided absorbable suture, box of 12.", full_specifications: "Size: USP 1\nLength: 90 cm", supplier_contact_details: "Sales desk" },
-    { product_name: "Mayo Scissors Straight 170mm", company_name: "Aesculap", main_category: "Surgical Instruments", sub_category: "Surgical Scissors", is_company_authenticated: "false", mrp_price: 4100, supply_price: 3000, tax_percentage: 12, brief_info: "Stainless steel straight scissors." },
+    { product_name: "Vicryl 1 Absorbable Suture 90cm", company_name: "Ethicon", main_category: "Surgical Sutures", sub_category: "Absorbable Sutures", is_company_authenticated: "true", availability: "Available", mrp_price: 5200, supply_price: 3900, tax_percentage: 12, image_url_1: "https://example.com/vicryl.jpg", brief_info: "Braided absorbable suture, box of 12.", full_specifications: "Size: USP 1\nLength: 90 cm", supplier_contact_details: "Sales desk" },
+    { product_name: "Mayo Scissors Straight 170mm", company_name: "Aesculap", main_category: "Surgical Instruments", sub_category: "Surgical Scissors", is_company_authenticated: "false", availability: "Available on order", mrp_price: 4100, supply_price: 3000, tax_percentage: 12, brief_info: "Stainless steel straight scissors." },
   ];
   const lines = [CSV_COLUMNS.join(","), ...samples.map((row) => CSV_COLUMNS.map((c) => csvCell(row[c])).join(","))];
   const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
@@ -1100,6 +1196,12 @@ async function renderSettingsTab() {
       <div class="settings-preview" id="hero-preview" style="background-image:url('${esc(imgSrc(s.hero_bg_image_url))}')"></div></label>
     <p class="section-label">Distributor leads</p>
     <label class="field"><span>Distributor response deadline (hours)</span><input name="lead_response_hours" type="number" min="1" max="168" step="1" value="${s.lead_response_hours ?? 6}" data-testid="settings-lead-hours-input" /></label>
+    <p class="section-label">Sales point and map (the Find Sales Point button and the Contact page)</p>
+    <label class="field"><span>Sales point name</span><input name="sales_point_name" maxlength="120" value="${esc(s.sales_point_name)}" data-testid="settings-sp-name-input" /></label>
+    <label class="field field-full"><span>Address</span><input name="sales_point_address" maxlength="400" value="${esc(s.sales_point_address)}" data-testid="settings-sp-address-input" /></label>
+    <label class="field field-full"><span>"Get directions" link (a Google Maps link starting with https://)</span><input name="sales_point_directions_url" maxlength="1000" value="${esc(s.sales_point_directions_url)}" data-testid="settings-sp-directions-input" /></label>
+    <label class="field field-full"><span>Contact page map: in Google Maps choose Share > Embed a map, then paste the link inside src="..." here</span><input name="map_embed_url" maxlength="1500" value="${esc(s.map_embed_url)}" data-testid="settings-sp-embed-input" /></label>
+    <label class="field field-full"><span>Picture showing the way to the sales point (optional link). When set, it replaces the drawn map.</span><input name="sales_point_image_url" maxlength="1000" value="${esc(s.sales_point_image_url)}" data-testid="settings-sp-image-input" /></label>
     <p class="section-label">Pro subscription plans (a plan priced 0 is hidden automatically)</p>
     <label class="field"><span>Monthly Subscription Price (₹)</span><input name="monthly_price" type="number" min="0" step="1" value="${s.monthly_price}" data-testid="settings-monthly-price-input" /></label>
     <label class="field"><span>Annual Subscription Price (₹)</span><input name="annual_price" type="number" min="0" step="1" value="${s.annual_price}" data-testid="settings-annual-price-input" /></label>
@@ -1110,6 +1212,11 @@ async function renderSettingsTab() {
     shop_phone_number: f.elements.shop_phone_number.value.trim(),
     hero_bg_image_url: f.elements.hero_bg_image_url.value.trim(),
     lead_response_hours: Number(f.elements.lead_response_hours.value || 6),
+    sales_point_name: f.elements.sales_point_name.value.trim(),
+    sales_point_address: f.elements.sales_point_address.value.trim(),
+    sales_point_directions_url: f.elements.sales_point_directions_url.value.trim(),
+    map_embed_url: f.elements.map_embed_url.value.trim(),
+    sales_point_image_url: f.elements.sales_point_image_url.value.trim(),
     monthly_price: Number(f.elements.monthly_price.value || 0),
     annual_price: Number(f.elements.annual_price.value || 0),
     monthly_enabled: f.elements.monthly_enabled.checked,

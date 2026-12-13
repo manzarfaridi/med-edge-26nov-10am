@@ -12,7 +12,9 @@ from pydantic import ValidationError
 from auth import require_admin, user_out
 from catalog import (build_filter, build_ledger, get_product_or_404, get_settings, notify_user, page_meta,
                      paginate_products, parse_object_id, settings_out)
+from company_lookup import resolve_company_id
 from database import db
+from permissions import STAFF_ROLES
 from models import (KycDecisionIn, Order, OrderDecisionIn, Product, ProductFields, SampleRequisition,
                     SampleStatusIn, SiteSettingsFields, SiteSettingsUpdate, User)
 
@@ -37,7 +39,7 @@ async def admin_get_product(product_id: str):
 
 @router.post("/products", status_code=201)
 async def create_product(body: ProductFields):
-    product = Product(**body.model_dump())
+    product = Product(**body.model_dump(), company_id=await resolve_company_id(body.company_name))
     res = await db.products.insert_one(product.to_mongo())
     product.id = str(res.inserted_id)
     return product.model_dump()
@@ -45,7 +47,8 @@ async def create_product(body: ProductFields):
 
 @router.put("/products/{product_id}")
 async def update_product(product_id: str, body: ProductFields):
-    res = await db.products.update_one({"_id": parse_object_id(product_id)}, {"$set": body.model_dump()})
+    changes = {**body.model_dump(), "company_id": await resolve_company_id(body.company_name)}
+    res = await db.products.update_one({"_id": parse_object_id(product_id)}, {"$set": changes})
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Product not found")
     return (await get_product_or_404(product_id)).model_dump()
@@ -109,11 +112,12 @@ async def csv_upload(file: UploadFile = File(...)):
             continue
         row_id = row.get("id", "")
         if row_id and ObjectId.is_valid(row_id):
-            res = await db.products.update_one({"_id": ObjectId(row_id)}, {"$set": fields.model_dump()})
+            res = await db.products.update_one({"_id": ObjectId(row_id)},
+                                               {"$set": {**fields.model_dump(), "company_id": await resolve_company_id(fields.company_name)}})
             if res.matched_count:
                 updated += 1
                 continue
-        await db.products.insert_one(Product(**fields.model_dump()).to_mongo())
+        await db.products.insert_one(Product(**fields.model_dump(), company_id=await resolve_company_id(fields.company_name)).to_mongo())
         inserted += 1
     return {"inserted": inserted, "updated": updated, "errors": errors[:50], "error_count": len(errors)}
 
@@ -173,7 +177,7 @@ async def reject_order(order_id: str, body: OrderDecisionIn):
 async def list_users(kyc_status: Optional[Literal["pending", "verified", "rejected"]] = None,
                      q: Optional[str] = Query(None, max_length=100),
                      page: int = Query(1, ge=1), page_size: int = Query(25, ge=1, le=100)):
-    filt: dict = {"role": {"$nin": ["admin", "distributor"]}}
+    filt: dict = {"role": {"$nin": list(STAFF_ROLES)}}
     if kyc_status:
         filt["kyc_status"] = kyc_status
     if q:
@@ -186,7 +190,7 @@ async def list_users(kyc_status: Optional[Literal["pending", "verified", "reject
 
 @router.post("/users/{user_id}/kyc")
 async def decide_kyc(user_id: str, body: KycDecisionIn):
-    res = await db.users.update_one({"_id": parse_object_id(user_id, "User"), "role": {"$nin": ["admin", "distributor"]}},
+    res = await db.users.update_one({"_id": parse_object_id(user_id, "User"), "role": {"$nin": list(STAFF_ROLES)}},
                                     {"$set": {"kyc_status": body.kyc_status, "admin_remarks": body.admin_remarks}})
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="User not found")

@@ -1,4 +1,5 @@
 // Shared header + footer: instant search, account area (login / ledger / Pro), contact links.
+import { ensureSearchCheck } from "./search-check.js";
 import { openAuthModal } from "./auth-modal.js";
 import { kycBadge, session } from "./session.js";
 import { debounce, userChip } from "./utils.js";
@@ -34,13 +35,18 @@ export function initHeader(settings, page) {
 
   // On the home page search is instant; elsewhere it jumps to the home catalog.
   const emit = debounce((q) => document.dispatchEvent(new CustomEvent("search:change", { detail: q })), 250);
+  // Visitors who are not logged in confirm they are not a robot the first time they use search (valid for a while).
+  input.addEventListener("focus", async () => {
+    if (!(await ensureSearchCheck())) input.blur();
+  });
   input.addEventListener("input", () => {
     clearBtn.hidden = !input.value;
     if (page === "home") emit(input.value.trim());
   });
-  form.addEventListener("submit", (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const q = input.value.trim();
+    if (q && !(await ensureSearchCheck())) return;
     if (page === "home") emit(q);
     else window.location.href = `/?q=${encodeURIComponent(q)}#catalog`;
   });

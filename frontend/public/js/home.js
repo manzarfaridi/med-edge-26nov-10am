@@ -31,6 +31,8 @@ function setMenuOpen(menu, open) {
   menu.classList.toggle("is-open", open);
   menu.querySelector(".menu-panel").hidden = !open;
   menu.querySelector(".menu-trigger").setAttribute("aria-expanded", String(open));
+  // the floating help buttons would cover the open list, so they hide while a menu is open
+  document.body.classList.toggle("menu-open", !!document.querySelector(".menu.is-open"));
 }
 
 function bindMenus() {

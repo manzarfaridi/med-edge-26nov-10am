@@ -89,3 +89,18 @@ export function goBack() {
 export function backButtonHTML() {
   return '<button type="button" class="back-link" data-back aria-label="Go back" data-testid="back-btn">&larr; Back</button>';
 }
+
+/** Puts each column heading on its cells (data-label) so a "table-stack" table can show them as labels on phones. */
+export function stackTables(root = document) {
+  root.querySelectorAll("table.table-stack").forEach((table) => {
+    const labels = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+    table.querySelectorAll("tbody tr").forEach((tr) => {
+      [...tr.children].forEach((td, i) => { if (td.colSpan <= 1 && labels[i]) td.dataset.label = labels[i]; });
+    });
+  });
+}
+
+/** Keeps the labels up to date whenever a panel redraws its content. */
+export function autoStackTables(container) {
+  if (container) new MutationObserver(() => stackTables(container)).observe(container, { childList: true, subtree: true });
+}

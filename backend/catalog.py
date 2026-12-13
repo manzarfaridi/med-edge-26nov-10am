@@ -12,6 +12,11 @@ from territory import match_distributor
 
 SEARCH_FIELDS = ("product_name", "company_name", "main_category", "sub_category")
 
+# Buyers only ever see published products. Products saved before this field existed have no listing_status and
+# count as published ($nin matches a missing field).
+HIDDEN_LISTING = ["draft", "pending_review", "rejected"]
+LIVE_FILTER = {"listing_status": {"$nin": HIDDEN_LISTING}}
+
 
 def build_filter(q: Optional[str] = None, companies: Optional[list[str]] = None,
                  main_category: Optional[str] = None, sub_category: Optional[str] = None) -> dict:
@@ -53,6 +58,14 @@ async def get_product_or_404(product_id: str) -> Product:
     if not doc:
         raise HTTPException(status_code=404, detail="Product not found")
     return Product.from_mongo(doc)
+
+
+async def get_live_product_or_404(product_id: str) -> Product:
+    """Like get_product_or_404, but a draft / pending / rejected product does not exist for buyers."""
+    product = await get_product_or_404(product_id)
+    if product.listing_status in HIDDEN_LISTING:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return product
 
 
 async def get_settings() -> SiteSettings:

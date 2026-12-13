@@ -12,8 +12,8 @@ img, video, iframe, canvas { max-width: 100%; }
 @media (max-width: 420px) { .admin-login-card { padding: 24px 18px; } }
 .csv-drop input[type="file"] { max-width: 100%; }
 
-/* Logged-in pills in the main header on the narrowest phones */
-@media (max-width: 360px) {
+/* Logged-in pills in the main header: wrap instead of running off the screen (a long name overflowed at 375 px) */
+@media (max-width: 560px) {
   .header-account.is-user { flex-wrap: wrap; justify-content: flex-start; }
   .header-account.is-user .user-chip { max-width: 100%; }
 }

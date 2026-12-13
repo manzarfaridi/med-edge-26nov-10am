@@ -4,6 +4,7 @@
 import { distributorApi, authApi } from "./api.js";
 import { session } from "./session.js";
 import { digitsOnly, esc, toast, userChip, waNumber } from "./utils.js";
+import { mountViewAsBanner } from "./view-as.js";
 
 const state = { status: "", q: "", page: 1 };
 let me = null;
@@ -108,6 +109,7 @@ async function renderPanel() {
         <nav class="pagination" id="lead-pager"></nav>
       </div>
     </div>`;
+  mountViewAsBanner(root(), me.name);
   $("dist-logout").addEventListener("click", () => logout());
   let timer;
   $("lead-search").addEventListener("input", (e) => {

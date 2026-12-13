@@ -22,7 +22,6 @@ email-validator
 #emergentintegrations
 execnet
 fastapi
-fastuuid
 filelock
 flake8
 frozenlist

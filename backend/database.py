@@ -15,11 +15,31 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("company_name", ASCENDING)], name="company_name"),
         IndexModel([("main_category", ASCENDING), ("sub_category", ASCENDING)], name="category"),
         IndexModel([("created_at", DESCENDING)], name="created_at_desc"),
+        IndexModel([("company_id", ASCENDING)], name="company_id"),
     ],
     "site_settings": [IndexModel([("key", ASCENDING)], name="key", unique=True)],
     "users": [
         IndexModel([("email", ASCENDING)], name="email", unique=True),
         IndexModel([("kyc_status", ASCENDING), ("created_at", DESCENDING)], name="kyc_status"),
+        IndexModel([("company_id", ASCENDING)], name="company_id"),
+    ],
+    "companies": [
+        IndexModel([("name_key", ASCENDING)], name="name_key", unique=True),
+        IndexModel([("slug", ASCENDING)], name="slug", unique=True),
+    ],
+    "reps": [IndexModel([("company_id", ASCENDING), ("status", ASCENDING)], name="company_status")],
+    "authorisations": [IndexModel([("company_id", ASCENDING), ("distributor_id", ASCENDING)], name="company_distributor")],
+    "rep_leads": [
+        IndexModel([("company_id", ASCENDING), ("created_at", DESCENDING)], name="company_created"),
+        IndexModel([("rep_id", ASCENDING), ("lead_status", ASCENDING)], name="rep_status"),
+    ],
+    "media": [
+        IndexModel([("media_id", ASCENDING)], name="media_id", unique=True),
+        IndexModel([("company_id", ASCENDING), ("created_at", DESCENDING)], name="company_created"),
+    ],
+    "audit_log": [
+        IndexModel([("created_at", DESCENDING)], name="created_desc"),
+        IndexModel([("company_id", ASCENDING), ("created_at", DESCENDING)], name="company_created"),
     ],
     "orders_ledger": [
         IndexModel([("order_reference_no", ASCENDING)], name="ref_no", unique=True),

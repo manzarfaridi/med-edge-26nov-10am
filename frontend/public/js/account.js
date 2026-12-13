@@ -1,6 +1,7 @@
 // /account — the logged-in client's OWN summary, scheme tracker and ledger, plus KYC status.
 import { authApi } from "./api.js";
-import { openAuthModal, validateKycFiles } from "./auth-modal.js";
+import { openAuthModal } from "./auth-modal.js";
+import { initKycUploader, kycUploaderHTML } from "./kyc-uploader.js";
 import { bindPrint, ledgerHTML } from "./ledger-view.js";
 import { formatDate, kycBadge, session } from "./session.js";
 import { esc } from "./utils.js";
@@ -28,12 +29,8 @@ function reuploadHTML(u) {
   return `
     <form class="notice notice-danger kyc-reupload" id="kyc-reupload-form" data-testid="kyc-reupload-form" novalidate>
       <strong>Your KYC was rejected.</strong> ${u.admin_remarks ? `Reason: ${esc(u.admin_remarks)}` : ""}
-      <p>Upload corrected documents (PDF, JPG or PNG, max 5 MB). Choose only the ones you want to replace.</p>
-      <div class="kyc-uploads">
-        <label class="file-field"><span>Drug License Copy</span><input type="file" name="drug_license" accept=".pdf,.jpg,.jpeg,.png" data-testid="reupload-drug_license-input" /></label>
-        <label class="file-field"><span>GST Certificate</span><input type="file" name="gst_doc" accept=".pdf,.jpg,.jpeg,.png" data-testid="reupload-gst_doc-input" /></label>
-        <label class="file-field"><span>IMA Registration</span><input type="file" name="ima_reg" accept=".pdf,.jpg,.jpeg,.png" data-testid="reupload-ima_reg-input" /></label>
-      </div>
+      <p>Upload corrected documents (PDF, JPG or PNG, max 5 MB each). You can replace one, two or all three.</p>
+      ${kycUploaderHTML("reupload", "Add the corrected documents one at a time, then check the type shown next to each file.")}
       <p class="form-error" id="reupload-error" hidden></p>
       <button type="submit" class="btn btn-navy" data-testid="reupload-submit-btn">Re-upload Documents</button>
     </form>`;
@@ -42,16 +39,16 @@ function reuploadHTML(u) {
 function bindReupload() {
   const form = document.getElementById("kyc-reupload-form");
   if (!form) return;
+  const kyc = initKycUploader(form);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const errEl = document.getElementById("reupload-error");
-    const data = new FormData(form);
-    const chosen = ["drug_license", "gst_doc", "ima_reg"].some((k) => form.elements[k].files.length);
-    const error = chosen ? validateKycFiles(form, false) : "Please choose at least one document.";
+    const error = kyc.validate(false);
     errEl.textContent = error;
     errEl.hidden = !error;
     if (error) return;
-    ["drug_license", "gst_doc", "ima_reg"].forEach((k) => !form.elements[k].files.length && data.delete(k));
+    const data = new FormData();
+    kyc.appendTo(data);
     try {
       session.update(await authApi.reuploadKyc(data));
       window.location.reload();

@@ -19,7 +19,7 @@ function brandCard(b) {
         ${b.description ? `<p>${esc(b.description)}</p>` : ""}
         <div class="pb-badges">${b.categories.map((c) => `<span class="badge badge-teal">${esc(c)}</span>`).join("")}</div>
       </div>
-      <a class="btn btn-navy btn-sm" href="/?company=${encodeURIComponent(b.name)}#catalog" data-testid="brand-products-${esc(b.id)}">View Brand Products</a>
+      <a class="back-link" href="/?company=${encodeURIComponent(b.name)}#catalog" data-testid="brand-products-${esc(b.id)}">View Brand Products</a>
     </article>`;
 }
 

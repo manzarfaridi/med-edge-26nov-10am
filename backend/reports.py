@@ -107,6 +107,69 @@ def build_weekly_report(orders: Iterable[dict], distributors: dict[str, str], st
             "unassigned_enquiries": unassigned}
 
 
+# ---------------- Representative enquiries ("Contact rep") ----------------
+# Same rules as distributor leads, but an enquiry to a representative has no routing_status:
+# it starts when the buyer pressed Contact rep and is overdue while it is still "new" after the deadline.
+def rep_lead_overdue(lead: dict, now: datetime, deadline_hours: float) -> bool:
+    if lead_status_of(lead) != "new":
+        return False
+    waited = hours_waiting(lead, now)
+    return waited is not None and waited >= deadline_hours
+
+
+def _blank_rep_row(rep_id: str, name: str, company: str) -> dict:
+    row = _blank_row("", name)
+    del row["distributor_id"]
+    return {"rep_id": rep_id, "company": company, **row}
+
+
+def build_rep_weekly_report(leads: Iterable[dict], reps: dict[str, dict], start: datetime, end: datetime,
+                            now: datetime, deadline_hours: float) -> dict:
+    """One row per ACTIVE representative (including ones with no enquiries, so silent reps are visible) plus totals.
+
+    `reps` maps rep id -> {"name", "company"}. Only enquiries whose clock starts inside [start, end) are counted.
+    """
+    rows = {rid: _blank_rep_row(rid, info.get("name", ""), info.get("company", "")) for rid, info in reps.items()}
+    total = _blank_rep_row("", "All representatives", "")
+    for lead in leads:
+        began = lead_clock_start(lead)
+        if began is None or not (start <= began < end):
+            continue
+        rid = lead.get("rep_id") or ""
+        row = rows.setdefault(rid, _blank_rep_row(rid, lead.get("rep_name") or "Removed representative", lead.get("company_name") or ""))
+        status = lead_status_of(lead)
+        first = parse_iso(lead.get("first_response_at"))
+        for target in (row, total):
+            target["received"] += 1
+            target[status if status != "new" else "unanswered"] += 1
+            target["reminders"] += int(lead.get("reminder_count") or 0)
+            if first:
+                target["responded"] += 1
+                target["_response_hours"].append(max((first - began).total_seconds() / 3600, 0.0))
+            if rep_lead_overdue(lead, now, deadline_hours):
+                target["overdue"] += 1
+    ordered = sorted((_finish(r) for r in rows.values()), key=lambda r: (-r["received"], r["name"].lower()))
+    return {"rows": ordered, "totals": _finish(total)}
+
+
+REP_LEAD_COLUMNS = ["Enquiry ref", "Placed (IST)", "Company", "Representative", "Lead status", "First response (IST)", "Response time (hours)",
+                    "Reminders sent", "Last note", "Buyer", "Firm", "City", "Delivery PIN", "Phone", "Product", "Buyer's message"]
+
+
+def rep_leads_csv(leads: Iterable[dict]) -> str:
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(REP_LEAD_COLUMNS)
+    for l in leads:
+        began, first = lead_clock_start(l), parse_iso(l.get("first_response_at"))
+        response = round(max((first - began).total_seconds() / 3600, 0.0), 1) if first and began else ""
+        row = [l.get("reference"), _local(l.get("created_at")), l.get("company_name"), l.get("rep_name"), lead_status_of(l), _local(l.get("first_response_at")),
+               response, l.get("reminder_count", 0), l.get("lead_note"), l.get("buyer_name"), l.get("clinic_or_firm_name"), l.get("city"),
+               l.get("delivery_pin_code"), l.get("phone"), l.get("product_name"), l.get("message")]
+        writer.writerow([csv_safe(c) for c in row])
+    return out.getvalue()
+
+
 # ---------------- CSV export ----------------
 def csv_safe(value) -> str:
     """Stops spreadsheet formula injection: a cell starting with = + - @ would be run as a formula by Excel."""

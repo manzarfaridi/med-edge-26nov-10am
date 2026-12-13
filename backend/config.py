@@ -31,6 +31,14 @@ DEFAULT_WHATSAPP_NUMBER = os.environ["DEFAULT_WHATSAPP_NUMBER"]
 DEFAULT_SHOP_PHONE = os.environ["DEFAULT_SHOP_PHONE"]
 DEFAULT_HERO_BG_IMAGE_URL = os.environ["DEFAULT_HERO_BG_IMAGE_URL"]
 
+# Search protection ("I'm not a robot") for visitors who are not logged in:
+#   builtin = a checkbox with a small proof-of-work, no outside service (default) | turnstile | recaptcha | off
+SEARCH_CHECK = os.environ.get("SEARCH_CHECK", "builtin").strip().lower()
+SEARCH_PUZZLE_BITS = int(os.environ.get("SEARCH_PUZZLE_BITS", "16"))      # difficulty of the builtin check (16 = about half a second)
+SEARCH_PASS_MINUTES = int(os.environ.get("SEARCH_PASS_MINUTES", "30"))    # how long one successful check lasts
+CAPTCHA_SITE_KEY = os.environ.get("CAPTCHA_SITE_KEY", "").strip()         # only for turnstile / recaptcha
+CAPTCHA_SECRET_KEY = os.environ.get("CAPTCHA_SECRET_KEY", "").strip()
+
 # Emergent managed object storage (KYC documents)
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
 STORAGE_APP_NAME = os.environ.get("STORAGE_APP_NAME", "med-edge")

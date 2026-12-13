@@ -2,6 +2,7 @@
 import { publicApi } from "./api.js";
 import { CONTACT, pageHead } from "./page-kit.js";
 import { session } from "./session.js";
+import { contactMapHTML } from "./sales-point.js";
 import { digitsOnly, esc, toast, waNumber } from "./utils.js";
 
 function infoCard(settings) {
@@ -44,7 +45,7 @@ export function init(settings) {
   document.title = "Contact Us | Med-Edge";
   const root = document.getElementById("page-root");
   root.innerHTML = pageHead("Contact us", "Contact Med-Edge", "Talk to our hospital supply desk or send an inquiry below.")
-    + `<div class="contact-grid">${infoCard(settings)}${formHTML()}</div>`;
+    + `<div class="contact-grid">${infoCard(settings)}${formHTML()}</div>${contactMapHTML(settings)}`;
   const form = document.getElementById("inquiry-form");
   form.addEventListener("submit", async (e) => {
     e.preventDefault();

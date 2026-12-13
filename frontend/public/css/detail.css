@@ -5,6 +5,7 @@
 .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-bottom: 20px; }
 .breadcrumb a { color: var(--teal-700); font-weight: 500; }
 .breadcrumb a:hover { text-decoration: underline; }
+.detail-top > *, .detail-sections > * { min-width: 0; }
 .detail-top { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: start; }
 
 .gallery-main { aspect-ratio: 4 / 3; border-radius: var(--radius-lg); overflow: hidden; background: var(--subtle); border: 1px solid var(--border); }
@@ -58,7 +59,8 @@
 .detail-skeleton { height: 420px; border-radius: var(--radius-lg); }
 
 @media (max-width: 900px) {
-  .detail-top, .detail-sections { grid-template-columns: 1fr; gap: 24px; }
+  /* minmax(0, 1fr), not 1fr: a wide table inside a section must not stretch the whole page past the screen */
+  .detail-top, .detail-sections { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }
 @media (max-width: 768px) {
   .detail { padding-top: 18px; }

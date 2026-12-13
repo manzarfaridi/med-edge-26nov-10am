@@ -3,7 +3,7 @@ import { backButtonHTML } from "./utils.js";
 
 export const CONTACT = {
   address: "Khairat Ahmed Road, Near Mazar, Murarpur, Gaya, Bihar",
-  phone: "09109236117",
+  phone: "9892361177",
   email: "Bihardrugsagency.com",
   hours: "[Working hours — to be confirmed]",
 };
