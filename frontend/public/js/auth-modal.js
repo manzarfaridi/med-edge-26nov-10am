@@ -1,9 +1,6 @@
-// Login / Register modal (registration includes mandatory KYC document uploads).
+// Login / Register modal. Quick buyer sign-up with basic details only; KYC is completed later on /account.
 import { authApi } from "./api.js";
-import { initKycUploader, kycUploaderHTML } from "./kyc-uploader.js";
 import { session } from "./session.js";
-
-let kycUploader = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -31,7 +28,7 @@ function markup() {
             </form>
             <p class="auth-note"><button type="button" class="btn btn-outline btn-sm" id="dev-register-btn" data-testid="dev-register-btn">Create a test buyer account</button></p>
           </div>
-          <p class="auth-note">New buyer? After signing in with Google you will be asked for your hospital / firm details and KYC documents (one time).</p>
+          <p class="auth-note">New buyer? After signing in with Google you will be asked for your name, clinic / firm and phone. KYC is completed later from your account.</p>
         </div>
         <form id="google-register-form" class="auth-form" novalidate hidden>
           <p class="auth-note" id="google-signed-as" data-testid="google-signed-as"></p>
@@ -42,11 +39,9 @@ function markup() {
             <label class="field"><span>Clinic / Hospital / Firm Name *</span><input name="clinic_or_firm_name" required maxlength="120" data-testid="register-firm-input" /></label>
             <label class="field field-full"><span>Phone *</span><input type="tel" name="phone" required maxlength="16" data-testid="register-phone-input" /></label>
           </div>
-          <h3 class="form-title">KYC documents (PDF, JPG or PNG, max 5 MB each)</h3>
-          ${kycUploaderHTML("register")}
           <p class="form-error" data-form-error data-testid="register-error" hidden></p>
-          <button type="submit" class="btn btn-teal btn-block" data-testid="register-submit-btn">Create account &amp; Upload KYC</button>
-          <p class="auth-note">Your documents are private and only reviewed by the Med-Edge Solutions team.</p>
+          <button type="submit" class="btn btn-teal btn-block" data-testid="register-submit-btn">Create Account</button>
+          <p class="auth-note">You can complete your KYC from <strong>My Account</strong> right after sign-up.</p>
         </form>
       </div>
     </div>
@@ -97,7 +92,7 @@ async function onGoogleCredential(response) {
       return;
     }
     session.set(res.token, res.user);
-    window.location.href = '/account';
+    window.location.href = "/account";
   } catch (err) {
     showGoogleError(err.message);
   }
@@ -146,14 +141,12 @@ async function submitRegister(e) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(data.get("email")).trim())) error = "Please enter a valid email address.";
     else if (String(data.get("password")).length < 8) error = "The password must be at least 8 characters.";
   }
-  error = error || kycUploader.validate(true);
   showError(form, error);
   if (error) return;
   if (!passwordMode) data.append("credential", pendingCredential);
-  kycUploader.appendTo(data);
   const btn = form.querySelector("[type=submit]");
   btn.disabled = true;
-  btn.textContent = "Uploading documents…";
+  btn.textContent = "Creating account…";
   try {
     const res = await (passwordMode ? authApi.register(data) : authApi.googleRegister(data));
     session.set(res.token, res.user);
@@ -173,7 +166,6 @@ function mount() {
   document.body.insertAdjacentHTML("beforeend", markup());
   document.querySelectorAll("[data-close-auth]").forEach((b) => b.addEventListener("click", closeAuthModal));
   $("google-register-form").addEventListener("submit", submitRegister);
-  kycUploader = initKycUploader($("google-register-form"));
   $("dev-login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.target;
@@ -184,12 +176,12 @@ function mount() {
     try {
       const res = await authApi.login(email, password);
       session.set(res.token, res.user);
-      window.location.href = '/account';
+      window.location.href = "/account";
     } catch (err) { showError(form, err.message); }
   });
   $("dev-register-btn").addEventListener("click", () => {
     setPasswordMode(true);
-    $("google-signed-as").textContent = "Trial server: this creates a test buyer with a password. Use made-up details and sample documents only.";
+    $("google-signed-as").textContent = "Trial server: this creates a test buyer with a password. Use made-up details only.";
     showStep("register");
   });
 }
@@ -209,8 +201,7 @@ export function closeAuthModal() {
   $("auth-modal").hidden = true;
   document.body.classList.remove("modal-open");
   pendingCredential = "";
-  kycUploader?.clear();
+  $("google-register-form").reset();
+  showError($("google-register-form"), "");
   setPasswordMode(false);
 }
-
-document.querySelectorAll('#google-reg-form .kyc-box, #trial-register-form .kyc-box').forEach(el => el.hidden = true); ['reg-submit','trial-reg-submit'].forEach(id => { const b = document.getElementById(id); if(b) b.textContent = 'Create Account'; });

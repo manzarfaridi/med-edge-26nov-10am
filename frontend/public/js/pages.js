@@ -200,21 +200,21 @@ const PAGES = {
     intro: "Enter your Med-Edge Order Reference Number (e.g. MED-1001) and registered phone number to view live order & dispatch status.",
     body: () => `
       <section class="panel info-section">
-        <form id="live-order-track-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;align-items:end;">
+        <form id="live-order-track-form" data-testid="order-track-form" novalidate style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;align-items:end;">
           <label class="field">
             <span>Order Reference No. *</span>
-            <input type="text" id="track-order-id" placeholder="e.g. MED-1001" required style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;width:100%;" />
+            <input type="text" id="track-order-id" data-testid="order-track-ref-input" maxlength="20" placeholder="e.g. MED-1001" required style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;width:100%;" />
           </label>
           <label class="field">
             <span>Registered Phone Number *</span>
-            <input type="tel" id="track-phone" placeholder="10-digit mobile number" required style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;width:100%;" />
+            <input type="tel" id="track-phone" data-testid="order-track-phone-input" maxlength="16" inputmode="tel" placeholder="10-digit mobile number" required style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;width:100%;" />
           </label>
           <div>
-            <button type="submit" id="track-submit-btn" class="btn btn-teal" style="padding:10px 22px;border-radius:8px;font-weight:600;cursor:pointer;">Track Order</button>
+            <button type="submit" id="track-submit-btn" data-testid="order-track-submit-btn" class="btn btn-teal" style="padding:10px 22px;border-radius:8px;font-weight:600;cursor:pointer;">Track Order</button>
           </div>
         </form>
-        <p id="track-error" style="color:#dc2626;margin-top:12px;font-weight:500;display:none;"></p>
-        <div id="track-result" style="margin-top:22px;display:none;border-top:1px solid #e2e8f0;padding-top:18px;"></div>
+        <p id="track-error" data-testid="order-track-error" role="alert" style="color:#dc2626;margin-top:12px;font-weight:500;display:none;"></p>
+        <div id="track-result" data-testid="order-track-result" style="margin-top:22px;display:none;border-top:1px solid #e2e8f0;padding-top:18px;"></div>
       </section>
       ${contactLine}
     `,
@@ -237,16 +237,24 @@ const PAGES = {
           errEl.style.display = "block";
           return;
         }
+        if (phone.replace(/\D/g, "").length < 10) {
+          errEl.textContent = "Please enter the 10-digit phone number used for the order.";
+          errEl.style.display = "block";
+          return;
+        }
 
         btn.disabled = true;
         btn.textContent = "Checking...";
         try {
           const url = `/api/orders/track?order_ref=${encodeURIComponent(ref)}&phone=${encodeURIComponent(phone)}`;
           const r = await fetch(url);
-          const data = await r.json();
+          const data = await r.json().catch(() => ({}));
           if (!r.ok) {
-            throw new Error(data.detail || "Order not found. Please check your Order ID and phone number.");
+            const msg = r.status === 429 ? "Too many attempts. Please wait a few minutes and try again."
+              : typeof data.detail === "string" ? data.detail : "Order not found. Please check your Order ID and phone number.";
+            throw new Error(msg);
           }
+          const when = (iso) => { const d = new Date(iso); return iso && !isNaN(d) ? d.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""; };
 
           const approvalBadge =
             data.approval_status === "approved"
@@ -262,7 +270,7 @@ const PAGES = {
                 <span style="width:10px;height:10px;border-radius:50%;background:#00bfb3;margin-top:6px;flex-shrink:0;"></span>
                 <div>
                   <strong style="display:block;color:#0f172a;">${escapeHtml(ev.note || ev.action || "Order Update")}</strong>
-                  <span style="font-size:0.82rem;color:#64748b;">${escapeHtml(ev.at || "")}</span>
+                  <span style="font-size:0.82rem;color:#64748b;">${escapeHtml(when(ev.at))}</span>
                 </div>
               </div>`
             )

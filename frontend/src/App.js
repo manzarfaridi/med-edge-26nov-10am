@@ -3,9 +3,6 @@ import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import axios from "axios";
 import { HOME } from "@/constants/testIds";
-import OrderTrackingPage from "@/pages/OrderTrackingPage";
-import DisclaimerPage from "@/pages/DisclaimerPage";
-import CookiesPolicyPage from "@/pages/CookiesPolicyPage";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -54,9 +51,6 @@ function App() {
           <Route path="/" element={<Home />}>
             <Route index element={<Home />} />
           </Route>
-          <Route path="/order-tracking" element={<OrderTrackingPage />} />
-          <Route path="/disclaimer" element={<DisclaimerPage />} />
-          <Route path="/cookies-policy" element={<CookiesPolicyPage />} />
         </Routes>
       </BrowserRouter>
     </div>

@@ -1,4 +1,6 @@
-# Account routes: register (with KYC docs), login, me, KYC re-upload, private file download, self profile/address/delete.
+# Account routes: quick buyer sign-up, login, me, single-proof KYC, private file download, self profile/address/delete.
+import re
+
 from bson import ObjectId
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
@@ -10,46 +12,46 @@ from auth import (EMAIL_RE, check_lockout, clear_failures, create_token, get_cur
 from database import db
 from config import BUYER_PASSWORD_LOGIN, GOOGLE_CLIENT_ID
 from google_auth import verify_google_credential
-from models import GoogleIn, LoginIn, User
+from models import GoogleIn, LoginIn, User, now_iso
 from permissions import STAFF_ROLES
 from ratelimit import client_ip, rate_limit
 from storage import delete_owner_kyc_files, load_file, read_kyc_upload, save_kyc_file
 
 router = APIRouter(prefix="/api")
 
-KYC_DOCS = {  # form field -> (user field, label)
-    "drug_license": ("drug_license_url", "Drug License"),
-    "gst_doc": ("gst_doc_url", "GST Certificate"),
-    "ima_reg": ("ima_reg_url", "IMA Registration"),
-}
-
-
-async def _create_buyer(full_name: str, firm: str, email: str, phone: str, files: dict, **extra):
-    """Shared by Google sign-up: validates every KYC document, creates the account, saves the files."""
+async def _create_buyer(full_name: str, firm: str, email: str, phone: str, **extra):
+    """Quick buyer sign-up with basic details only. KYC is completed later from /account (POST /api/me/kyc-single)."""
     if await db.users.find_one({"email": email}):
         raise HTTPException(status_code=409, detail="An account with this email already exists")
-    payloads = {k: (f.filename or "", *await read_kyc_upload(f, KYC_DOCS[k][1])) for k, f in files.items()}
+    if len(re.sub(r"\D", "", phone)) < 10:
+        raise HTTPException(status_code=400, detail="Please enter a valid 10-digit phone number")
     user = User(full_name=full_name.strip(), clinic_or_firm_name=firm.strip(), email=email, phone=phone.strip(), **extra)
     try:
         res = await db.users.insert_one(user.to_mongo())
     except DuplicateKeyError:
         raise HTTPException(status_code=409, detail="An account with this email already exists")
-    uid = str(res.inserted_id)
-    try:
-        urls = {KYC_DOCS[k][0]: await save_kyc_file(uid, k, name, data, ext, ctype)
-                for k, (name, data, ext, ctype) in payloads.items()}
-    except HTTPException:
-        await db.users.delete_one({"_id": res.inserted_id})
-        await db.files.update_many({"owner_id": uid}, {"$set": {"is_deleted": True}})
-        raise
-    await db.users.update_one({"_id": res.inserted_id}, {"$set": urls})
     doc = await db.users.find_one({"_id": res.inserted_id})
-    return {"token": create_token(uid), "user": user_out(User.from_mongo(doc))}
+    return {"token": create_token(str(res.inserted_id)), "user": user_out(User.from_mongo(doc))}
 
 
 @router.get("/auth/config")
 async def auth_config():
     return {"google_client_id": GOOGLE_CLIENT_ID, "password_login": BUYER_PASSWORD_LOGIN}
+
+
+@router.post("/auth/google", dependencies=[Depends(rate_limit("google-login", 30, 600))])
+async def google_login(body: GoogleIn):
+    """Existing account (any role) -> logged in. New email -> {needs_registration} so the site asks for firm + phone."""
+    ident = await verify_google_credential(body.credential)
+    doc = await db.users.find_one({"email": ident["email"]})
+    if not doc:
+        return {"needs_registration": True, "email": ident["email"], "name": ident["name"]}
+    user = User.from_mongo(doc)
+    if user.status != "active":
+        raise HTTPException(status_code=403, detail="This account is suspended. Please contact Med-Edge.")
+    if ident["sub"] and doc.get("google_sub") != ident["sub"]:
+        await db.users.update_one({"_id": doc["_id"]}, {"$set": {"google_sub": ident["sub"]}})
+    return {"token": create_token(user.id), "user": user_out(user)}
 
 
 @router.post("/auth/google/register", status_code=201, dependencies=[Depends(rate_limit("register", 10, 3600))])
@@ -58,13 +60,9 @@ async def google_register(
     full_name: str = Form(..., min_length=2, max_length=80),
     clinic_or_firm_name: str = Form(..., min_length=2, max_length=120),
     phone: str = Form(..., min_length=10, max_length=16),
-    drug_license: UploadFile | None = File(None),
-    gst_doc: UploadFile | None = File(None),
-    ima_reg: UploadFile | None = File(None),
 ):
     ident = await verify_google_credential(credential)
-    files = {k: f for k, f in {"drug_license": drug_license, "gst_doc": gst_doc, "ima_reg": ima_reg}.items() if f and f.filename}
-    return await _create_buyer(full_name, clinic_or_firm_name, ident["email"], phone, files, google_sub=ident["sub"])
+    return await _create_buyer(full_name, clinic_or_firm_name, ident["email"], phone, google_sub=ident["sub"])
 
 
 @router.post("/auth/register", status_code=201, dependencies=[Depends(rate_limit("register", 10, 3600))])
@@ -74,36 +72,14 @@ async def register(
     email: str = Form(..., max_length=200),
     phone: str = Form(..., min_length=10, max_length=16),
     password: str = Form(..., min_length=8, max_length=128),
-    drug_license: UploadFile | None = File(None),
-    gst_doc: UploadFile | None = File(None),
-    ima_reg: UploadFile | None = File(None),
 ):
+    """Email + password buyer sign-up. Trial/test servers only (BUYER_PASSWORD_LOGIN=1)."""
     if not BUYER_PASSWORD_LOGIN:
         raise HTTPException(status_code=403, detail="Please sign up with your Google account")
     email = email.strip().lower()
     if not EMAIL_RE.match(email):
         raise HTTPException(status_code=400, detail="Please enter a valid email address")
-    files = {k: f for k, f in {"drug_license": drug_license, "gst_doc": gst_doc, "ima_reg": ima_reg}.items() if f and f.filename}
-    return await _create_buyer(full_name, clinic_or_firm_name, email, phone, files, password_hash=hash_password(password))
-
-@router.post("/auth/register", status_code=201, dependencies=[Depends(rate_limit("register", 10, 3600))])
-async def register(
-    full_name: str = Form(..., min_length=2, max_length=80),
-    clinic_or_firm_name: str = Form(..., min_length=2, max_length=120),
-    email: str = Form(..., max_length=200),
-    phone: str = Form(..., min_length=10, max_length=16),
-    password: str = Form(..., min_length=8, max_length=128),
-    drug_license: UploadFile | None = File(None),
-    gst_doc: UploadFile | None = File(None),
-    ima_reg: UploadFile | None = File(None),
-):
-    if not BUYER_PASSWORD_LOGIN:
-        raise HTTPException(status_code=403, detail="Please sign up with your Google account")
-    email = email.strip().lower()
-    if not EMAIL_RE.match(email):
-        raise HTTPException(status_code=400, detail="Please enter a valid email address")
-    files = {"drug_license": drug_license, "gst_doc": gst_doc, "ima_reg": ima_reg}
-    return await _create_buyer(full_name, clinic_or_firm_name, email, phone, files, password_hash=hash_password(password))
+    return await _create_buyer(full_name, clinic_or_firm_name, email, phone, password_hash=hash_password(password))
 
 
 def _client_ip(request: Request) -> str:
@@ -131,25 +107,6 @@ async def login(body: LoginIn, request: Request):
 @router.get("/auth/me")
 async def me(user: User = Depends(get_current_user)):
     return user_out(user)
-
-
-@router.post("/auth/kyc-documents")
-async def reupload_kyc(
-    user: User = Depends(get_current_user),
-    drug_license: UploadFile | None = File(None),
-    gst_doc: UploadFile | None = File(None),
-    ima_reg: UploadFile | None = File(None),
-):
-    if user.kyc_status != "rejected":
-        raise HTTPException(status_code=400, detail="Documents can be re-uploaded only after a KYC rejection")
-    files = {k: f for k, f in {"drug_license": drug_license, "gst_doc": gst_doc, "ima_reg": ima_reg}.items() if f and f.filename}
-    if not files:
-        raise HTTPException(status_code=400, detail="Please choose at least one document")
-    payloads = {k: (f.filename, *await read_kyc_upload(f, KYC_DOCS[k][1])) for k, f in files.items()}
-    updates = {KYC_DOCS[k][0]: await save_kyc_file(user.id, k, name, data, ext, ctype)
-               for k, (name, data, ext, ctype) in payloads.items()}
-    await db.users.update_one({"_id": ObjectId(user.id)}, {"$set": {**updates, "kyc_status": "pending"}})
-    return user_out(User.from_mongo(await db.users.find_one({"_id": ObjectId(user.id)})))
 
 
 @router.get("/files/{file_id}")
@@ -196,18 +153,15 @@ async def get_my_profile(user: User = Depends(get_current_user)):
             "original_name": f.get("original_filename", "Uploaded Document"),
             "created_at": f.get("created_at", ""),
         })
-    base = user_out(User.from_mongo(doc))
-    base.update({
-        "address": doc.get("address", ""),
-        "city": doc.get("city", ""),
-        "pin_code": doc.get("pin_code", ""),
-        "kyc_documents": kyc_docs,
-    })
-    return base
+    return {**user_out(User.from_mongo(doc)), "kyc_documents": kyc_docs}
 
 
 @router.put("/me/address")
 async def update_my_address(body: AddressUpdateIn, user: User = Depends(get_current_user)):
+    if len(re.sub(r"\D", "", body.phone)) < 10:
+        raise HTTPException(status_code=400, detail="Please enter a valid 10-digit phone number")
+    if body.pin_code.strip() and not re.fullmatch(r"\d{6}", body.pin_code.strip()):
+        raise HTTPException(status_code=400, detail="The PIN code must be 6 digits")
     updates = {
         "full_name": body.full_name.strip(),
         "phone": body.phone.strip(),
@@ -217,20 +171,13 @@ async def update_my_address(body: AddressUpdateIn, user: User = Depends(get_curr
         "pin_code": body.pin_code.strip(),
     }
     await db.users.update_one({"_id": ObjectId(user.id)}, {"$set": updates})
-    doc = await db.users.find_one({"_id": ObjectId(user.id)})
-    out = user_out(User.from_mongo(doc))
-    out.update({
-        "address": doc.get("address", ""),
-        "city": doc.get("city", ""),
-        "pin_code": doc.get("pin_code", ""),
-    })
-    return out
+    return user_out(User.from_mongo(await db.users.find_one({"_id": ObjectId(user.id)})))
 
 
 @router.delete("/me/account")
 async def delete_my_account(body: DeleteAccountIn, user: User = Depends(get_current_user)):
-    if user.role == "admin":
-        raise HTTPException(status_code=403, detail="Admin accounts cannot be deleted here")
+    if user.role in STAFF_ROLES:
+        raise HTTPException(status_code=403, detail="Staff accounts cannot be deleted here. Please contact the admin.")
     if not body.confirm_delete_data:
         raise HTTPException(status_code=400, detail="Please tick the confirmation checkbox to delete your data and profile")
     await delete_owner_kyc_files(user.id)
@@ -238,16 +185,19 @@ async def delete_my_account(body: DeleteAccountIn, user: User = Depends(get_curr
     await db.sample_requisitions.delete_many({"user_id": user.id})
     await db.users.delete_one({"_id": ObjectId(user.id)})
     return {"deleted": True}
-SINGLE_KYC_LABELS = {
-    "pharmacy_20a_20b": ("drug_license_url", "Pharmacy Drug License (20A & 20B)"),
-    "gst": ("gst_doc_url", "GST Certificate"),
-    "mci": ("ima_reg_url", "MCI / Medical Council of India Registration"),
-    "ot_nursing_ref": ("ima_reg_url", "O.T. / Nursing Student (Only for References)"),
-    "medical_student_id": ("ima_reg_url", "Medical Student College ID Card"),
+
+
+# ---------------- Single-proof KYC (5 options) ----------------
+SINGLE_KYC_LABELS = {  # proof_type -> (user url field, label, registration number required)
+    "pharmacy_20a_20b": ("drug_license_url", "Pharmacy Drug License (20A & 20B)", True),
+    "gst": ("gst_doc_url", "GST Certificate", True),
+    "mci": ("ima_reg_url", "MCI / Medical Council of India Registration", True),
+    "ot_nursing_ref": ("ima_reg_url", "O.T. / Nursing Student (Only for References)", True),
+    "medical_student_id": ("ima_reg_url", "Medical Student College ID Card", False),
 }
 
 
-@router.post("/me/kyc-single")
+@router.post("/me/kyc-single", dependencies=[Depends(rate_limit("kyc_single", 10, 3600))])
 async def submit_single_kyc(
     proof_type: str = Form(..., min_length=2, max_length=40),
     institution_name: str = Form(..., min_length=2, max_length=140),
@@ -256,25 +206,34 @@ async def submit_single_kyc(
     document: UploadFile = File(...),
     user: User = Depends(get_current_user),
 ):
+    if user.role in STAFF_ROLES:
+        raise HTTPException(status_code=403, detail="KYC is only for buyer accounts")
     if terms_accepted.lower() not in ("true", "1", "yes", "on"):
         raise HTTPException(status_code=400, detail="Please accept the Terms & Conditions to proceed")
     if proof_type not in SINGLE_KYC_LABELS:
         raise HTTPException(status_code=400, detail="Invalid KYC proof type selected")
+    if user.kyc_status == "verified":
+        raise HTTPException(status_code=400, detail="Your KYC is already verified")
+    if user.kyc_status == "pending" and user_out(user)["kyc_submitted"]:
+        raise HTTPException(status_code=400, detail="Your KYC is already under review")
+    url_field, label, needs_reg = SINGLE_KYC_LABELS[proof_type]
+    reg_no = registration_number.strip()
+    if needs_reg and len(reg_no) < 2:
+        raise HTTPException(status_code=400, detail="Please enter the registration / licence number")
     if not document or not document.filename:
         raise HTTPException(status_code=400, detail="Please upload a valid KYC document (PDF, JPG, or PNG)")
 
-    url_field, label = SINGLE_KYC_LABELS[proof_type]
     data, ext, ctype = await read_kyc_upload(document, label)
     file_url = await save_kyc_file(user.id, proof_type, document.filename, data, ext, ctype)
-
     updates = {
         url_field: file_url,
-        "clinic_or_firm_name": institution_name.strip(),
         "kyc_proof_type": proof_type,
         "kyc_proof_label": label,
-        "kyc_registration_number": registration_number.strip(),
+        "kyc_registration_number": reg_no if needs_reg else "",
+        "kyc_institution_name": institution_name.strip(),
+        "kyc_submitted_at": now_iso(),
         "kyc_status": "pending",
+        "admin_remarks": "",
     }
     await db.users.update_one({"_id": ObjectId(user.id)}, {"$set": updates})
-    updated_doc = await db.users.find_one({"_id": ObjectId(user.id)})
-    return user_out(User.from_mongo(updated_doc))
+    return user_out(User.from_mongo(await db.users.find_one({"_id": ObjectId(user.id)})))

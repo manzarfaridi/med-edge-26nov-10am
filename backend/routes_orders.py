@@ -1,4 +1,6 @@
-# Orders ledger (WhatsApp order logging), private client ledger, sample requisitions.
+# Orders ledger (WhatsApp order logging), public order tracking, private client ledger, sample requisitions.
+import re
+
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pymongo import ReturnDocument
@@ -24,6 +26,48 @@ async def pin_route(pin: str = Query(..., pattern=r"^[1-9][0-9]{5}$")):
     """Lets the order form say who will receive the order. The distributor's number is NOT returned here."""
     distributor = await resolve_distributor(pin)
     return {"covered": bool(distributor), "distributor_name": distributor.name if distributor else ""}
+
+
+TRACK_LABELS = {
+    "created": "Order received",
+    "routed": "Sent to your area distributor",
+    "assigned": "Assigned to a distributor",
+    "unassigned": "Waiting for the Med-Edge supply desk",
+    "status:contacted": "Distributor contacted you",
+    "status:quoted": "Quotation shared",
+    "status:won": "Order confirmed for dispatch",
+    "status:lost": "Order closed",
+}
+APPROVAL_LABELS = {"approved": "Order approved by Med-Edge", "rejected": "Order declined by Med-Edge"}
+
+
+def _digits10(phone: str) -> str:
+    return re.sub(r"\D", "", phone or "")[-10:]
+
+
+@router.get("/orders/track", dependencies=[Depends(rate_limit("order-track", 10, 600))])
+async def track_order(order_ref: str = Query(..., min_length=1, max_length=20), phone: str = Query(..., min_length=1, max_length=20)):
+    """Public order status: needs the reference no. AND the phone it was placed with (last 10 digits must match).
+    Same 404 for a wrong reference or a wrong phone, so neither can be guessed one at a time. Amounts are never shown."""
+    ref = order_ref.strip().upper()
+    if not re.fullmatch(r"MED-\d{3,10}", ref):
+        raise HTTPException(status_code=400, detail="Please enter a valid Order Reference No. like MED-1001")
+    digits = _digits10(phone)
+    if len(digits) != 10:
+        raise HTTPException(status_code=400, detail="Please enter the 10-digit phone number used for the order")
+    doc = await db.orders_ledger.find_one({"order_reference_no": ref})
+    if not doc or _digits10(doc.get("phone", "")) != digits:
+        raise HTTPException(status_code=404, detail="No order matches this reference number and phone number")
+    timeline = [{"at": h.get("at", ""), "note": TRACK_LABELS[h.get("event", "")]}
+                for h in doc.get("lead_history", []) if h.get("event") in TRACK_LABELS]
+    if not timeline:
+        timeline = [{"at": str(doc.get("created_at", "")), "note": "Order received"}]
+    approval = doc.get("approval_status", "pending_approval")
+    if approval in APPROVAL_LABELS:
+        timeline.append({"at": str(doc.get("approved_at") or doc.get("updated_at") or ""), "note": APPROVAL_LABELS[approval]})
+    return {"order_reference_no": ref, "approval_status": approval, "lead_status": doc.get("lead_status", "new"),
+            "distributor_name": doc.get("distributor_name", ""), "total_quantity": doc.get("total_quantity", 0),
+            "created_at": str(doc.get("created_at", "")), "timeline": timeline}
 
 
 @router.post("/orders", status_code=201, dependencies=[Depends(rate_limit("orders", 10, 600))])

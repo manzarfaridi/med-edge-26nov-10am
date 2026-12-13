@@ -127,10 +127,13 @@ export const authApi = {
   googleRegister: (form) => request("POST", "/auth/google/register", { form }),
   register: (form) => request("POST", "/auth/register", { form }), // trial servers only (BUYER_PASSWORD_LOGIN=1)
   me: () => get("/auth/me"),
-  reuploadKyc: (form) => request("POST", "/auth/kyc-documents", { form }),
   myLedger: () => get("/my-ledger"),
   notifications: () => get("/my-notifications"),
   dismissNotification: (id) => post(`/my-notifications/${id}/dismiss`),
+  profile: () => get("/me/profile"),
+  updateAddress: (body) => request("PUT", "/me/address", { body }),
+  submitKyc: (form) => request("POST", "/me/kyc-single", { form }),
+  deleteAccount: () => request("DELETE", "/me/account", { body: { confirm_delete_data: true } }),
 };
 
 /* ---- Razorpay subscription ---- */

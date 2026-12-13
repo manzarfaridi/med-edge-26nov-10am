@@ -1040,7 +1040,7 @@ async function showClientLedger(userId) {
 }
 
 /* ---------- KYC verification ---------- */
-const DOC_FIELDS = [["drug_license_url", "Drug License"], ["gst_doc_url", "GST"], ["ima_reg_url", "IMA"]];
+const DOC_FIELDS = [["drug_license_url", "Drug License"], ["gst_doc_url", "GST"], ["ima_reg_url", "MCI / Student ID"]];
 
 function renderKycTab() {
   content().innerHTML = `
@@ -1076,8 +1076,8 @@ async function loadKyc() {
       <td><strong>${esc(u.full_name)}</strong><br/><span class="cat-count">${esc(u.email)} · ${esc(u.phone)}</span></td>
       <td>${esc(u.clinic_or_firm_name)}</td><td>${formatDate(u.created_at)}</td>
       <td>${u.is_pro ? `<span class="pro-pill">PRO</span><br/><span class="cat-count">till ${formatDate(u.pro_expires_at)}</span>` : "Free"}</td>
-      <td>${statusChip(u.kyc_status)}</td>
-      <td><div class="doc-links">${DOC_FIELDS.map(([f, label]) => u[f] ? `<button type="button" class="btn btn-outline btn-sm" data-doc="${esc(u[f])}" data-testid="admin-doc-${f}-${u.id}">${label}</button>` : `<span class="cat-count">${label}: —</span>`).join("")}</div>
+      <td>${u.kyc_submitted ? statusChip(u.kyc_status) : '<span class="cat-count">Not submitted</span>'}</td>
+      <td>${u.kyc_proof_label ? `<div class="cat-count" data-testid="admin-kyc-proof-${u.id}"><strong>${esc(u.kyc_proof_label)}</strong>${u.kyc_institution_name ? ` · ${esc(u.kyc_institution_name)}` : ""}${u.kyc_registration_number ? ` · No. ${esc(u.kyc_registration_number)}` : ""}</div>` : ""}<div class="doc-links">${DOC_FIELDS.map(([f, label]) => u[f] ? `<button type="button" class="btn btn-outline btn-sm" data-doc="${esc(u[f])}" data-testid="admin-doc-${f}-${u.id}">${label}</button>` : `<span class="cat-count">${label}: —</span>`).join("")}</div>
         <button type="button" class="ot-remove" style="color:var(--teal-700)" data-ledger="${u.id}" data-testid="admin-kyc-ledger-${u.id}">View ledger</button></td>
       <td>
         <input class="inline-note" placeholder="Remarks (shown to buyer)" value="${esc(u.admin_remarks)}" data-remarks data-testid="admin-kyc-remarks-${u.id}" />

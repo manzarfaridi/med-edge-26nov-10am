@@ -29,3 +29,9 @@ B2B catalog only; MRP public, supply price Pro-only; WhatsApp ordering; strict p
 
 ## Next tasks
 Collect RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET, test the payment flow end to end.
+
+## 2026-12 Production polish
+- Quick buyer sign-up (no KYC in modal): Full Name, Clinic/Firm, Phone (+ Email/Password on trial servers) -> /account.
+- /account: Profile & Dispatch Address default; amber "Complete KYC" card opens 5-option single-proof KYC (POST /api/me/kyc-single, T&C unchecked by default).
+- Restored POST /api/auth/google (Google login was missing); added GET /api/orders/track (ref + 10-digit phone, rate limited).
+- BUYER_PASSWORD_LOGIN=1 set for this preview only — set to 0 before going live.

@@ -159,6 +159,16 @@ class User(BaseDocument):
     gst_doc_url: str = ""
     ima_reg_url: str = ""
     admin_remarks: str = ""
+    # single-proof KYC submitted from /account (POST /api/me/kyc-single)
+    kyc_proof_type: str = ""
+    kyc_proof_label: str = ""
+    kyc_registration_number: str = ""
+    kyc_institution_name: str = ""
+    kyc_submitted_at: Optional[str] = None
+    # editable dispatch address
+    address: str = ""
+    city: str = ""
+    pin_code: str = ""
     pro_plan: str = ""
     pro_expires_at: Optional[str] = None
     distributor_id: str = ""  # set only for role == "distributor": the distributor this login belongs to

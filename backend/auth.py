@@ -116,6 +116,7 @@ def user_out(user: User) -> dict:
     data = user.model_dump(exclude={"password_hash"})
     data["effective_role"] = effective_role(user)
     data["is_pro"] = is_pro(user)
+    data["kyc_submitted"] = bool(user.kyc_proof_type or user.drug_license_url or user.gst_doc_url or user.ima_reg_url)
     return data
 
 
